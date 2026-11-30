@@ -83,6 +83,10 @@ class _AccionExportarBitacoraState extends State<AccionExportarBitacora> {
     void aviso(String texto, {bool exito = false, bool largo = false}) {
       messenger.showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           backgroundColor: exito ? AppColors.success : AppColors.primary,
           duration: Duration(seconds: largo ? 8 : 4),
           content: Text(texto, style: const TextStyle(color: Colors.white)),
@@ -131,12 +135,19 @@ class _AccionExportarBitacoraState extends State<AccionExportarBitacora> {
     if (!auth.puede(Permisos.bitacoraExportar)) return const SizedBox.shrink();
 
     if (_exportando) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2.5),
+      // Mismo tamano que el boton para que la barra no salte.
+      return const SizedBox(
+        width: 96,
+        height: 38,
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppColors.primary,
+            ),
+          ),
         ),
       );
     }
@@ -144,24 +155,77 @@ class _AccionExportarBitacoraState extends State<AccionExportarBitacora> {
     return PopupMenuButton<String>(
       tooltip: 'Exportar',
       onSelected: _exportar,
-      icon: const Icon(Icons.file_download_outlined, color: AppColors.primary),
+      color: AppColors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      offset: const Offset(0, 44),
+      constraints: const BoxConstraints(minWidth: 220, maxWidth: 300),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       itemBuilder: (_) => [
         PopupMenuItem<String>(
           enabled: false,
-          child: Text(
-            _resumenFiltros,
-            style: const TextStyle(fontSize: 12, color: AppColors.grey),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'SE EXPORTARÁ',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                  color: AppColors.grey,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _resumenFiltros,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: AppColors.black,
+                ),
+              ),
+            ],
           ),
         ),
+        const PopupMenuDivider(height: 1),
         const PopupMenuItem<String>(
           value: 'csv',
-          child: Text('Exportar a CSV'),
+          child: Text('Exportar a CSV', style: TextStyle(fontSize: 14)),
         ),
         const PopupMenuItem<String>(
           value: 'pdf',
-          child: Text('Exportar a PDF'),
+          child: Text('Exportar a PDF', style: TextStyle(fontSize: 14)),
         ),
       ],
+      child: const _BotonExportar(),
+    );
+  }
+}
+
+/// Boton blanco con borde fino y texto guinda (mismo estilo que "Filtros").
+class _BotonExportar extends StatelessWidget {
+  const _BotonExportar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.grey.withValues(alpha: 0.25)),
+      ),
+      child: const Text(
+        'Exportar',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: AppColors.primary,
+        ),
+      ),
     );
   }
 }

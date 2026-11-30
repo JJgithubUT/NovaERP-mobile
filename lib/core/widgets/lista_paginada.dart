@@ -277,7 +277,14 @@ class ListaPaginadaState<T> extends State<ListaPaginada<T>> {
         separatorBuilder: (_, indice) {
           if (!widget.separador) return const SizedBox.shrink();
           if (indice < desplazamiento) return const SizedBox.shrink();
-          return const Divider(height: 1, indent: 16, endIndent: 16);
+          // Linea fina y tenue para las listas que conservan separador.
+          return Divider(
+            height: 1,
+            thickness: 1,
+            indent: 16,
+            endIndent: 16,
+            color: AppColors.grey.withValues(alpha: 0.15),
+          );
         },
         itemBuilder: (contexto, indice) {
           if (widget.cabecera != null && indice == 0) return widget.cabecera!;
@@ -374,6 +381,13 @@ class _Pie extends StatelessWidget {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: onReintentar,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 child: const Text('Reintentar'),
               ),
             ],
@@ -418,48 +432,86 @@ class _EstadoMensaje extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icono, size: 48, color: AppColors.grey),
-            const SizedBox(height: 16),
-            Text(
-              titulo,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.black,
+            // Icono discreto, en un circulo tenue.
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.grey.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icono,
+                size: 28,
+                color: AppColors.grey.withValues(alpha: 0.9),
               ),
             ),
-            if (detalle != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                detalle!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
+            const SizedBox(height: 18),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Column(
+                children: [
+                  Text(
+                    titulo,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      height: 1.3,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      color: AppColors.black,
+                    ),
+                  ),
+                  if (detalle != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      detalle!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                  if (causa != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      causa!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
-            if (causa != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                causa!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+            ),
             if (accion != null) ...[
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
+              const SizedBox(height: 18),
+              OutlinedButton(
                 onPressed: accion,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Reintentar'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
+                  backgroundColor: AppColors.white,
+                  side: BorderSide(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
+                child: const Text('Reintentar'),
               ),
             ],
           ],

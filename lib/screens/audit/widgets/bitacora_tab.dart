@@ -61,12 +61,8 @@ class BitacoraTabState extends State<BitacoraTab> {
   DateTime? _desde;
   DateTime? _hasta;
 
-  int get _filtrosAvanzados => [
-    _usuarioId,
-    _entidad,
-    _desde,
-    _hasta,
-  ].where((f) => f != null).length;
+  int get _filtrosAvanzados =>
+      [_usuarioId, _entidad, _desde, _hasta].where((f) => f != null).length;
 
   @override
   void initState() {
@@ -138,31 +134,29 @@ class BitacoraTabState extends State<BitacoraTab> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
           child: Row(
             children: [
-              OutlinedButton.icon(
-                onPressed: _abrirFiltros,
-                icon: Badge(
-                  isLabelVisible: _filtrosAvanzados > 0,
-                  label: Text('$_filtrosAvanzados'),
-                  child: const Icon(Icons.filter_list, size: 20),
-                ),
-                label: const Text('Filtros'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: BorderSide(
-                    color: _filtrosAvanzados > 0
-                        ? AppColors.primary
-                        : AppColors.grey.withValues(alpha: 0.4),
-                  ),
-                ),
+              _BotonBarra(
+                texto: 'Filtros',
+                destacado: _filtrosAvanzados > 0,
+                contador: _filtrosAvanzados,
+                onTap: _abrirFiltros,
               ),
-              if (hayFiltros)
+              if (hayFiltros) ...[
+                const SizedBox(width: 4),
                 TextButton(
                   onPressed: _limpiarFiltros,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   child: const Text('Limpiar'),
                 ),
+              ],
               const Spacer(),
               // La exportacion a CSV o PDF es de HU24: usa los mismos filtros. Al
               // terminar se recarga la lista para que aparezca el evento EXPORT
@@ -179,10 +173,10 @@ class BitacoraTabState extends State<BitacoraTab> {
           ),
         ),
         SizedBox(
-          height: 44,
+          height: 52,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             children: [
               _Pastilla(
                 etiqueta: 'Todos',
@@ -202,6 +196,9 @@ class BitacoraTabState extends State<BitacoraTab> {
         Expanded(
           child: ListaPaginada<EventoAuditoria>(
             key: _listaKey,
+            // Cada evento es una tarjeta con su propio margen: sin lineas.
+            separador: false,
+            padding: const EdgeInsets.only(top: 4),
             cargar: (pagina) => _servicio.bitacora(
               pagina: pagina,
               usuarioId: _usuarioId,
@@ -277,9 +274,48 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
       initialDate: actual ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 1)),
+      // El calendario usa los mismos colores que el resto de la app.
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            primary: AppColors.primary,
+            onPrimary: AppColors.white,
+            surface: AppColors.white,
+            onSurface: AppColors.black,
+          ),
+        ),
+        child: child!,
+      ),
     );
     if (elegida == null) return;
     setState(() => esDesde ? _desde = elegida : _hasta = elegida);
+  }
+
+  static InputDecoration _decoracionCampo(String etiqueta, {String? pista}) {
+    OutlineInputBorder borde(Color color, [double ancho = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: ancho),
+        );
+    return InputDecoration(
+      labelText: etiqueta,
+      hintText: pista,
+      labelStyle: const TextStyle(fontSize: 14, color: AppColors.grey),
+      floatingLabelStyle: const TextStyle(
+        color: AppColors.primary,
+        fontWeight: FontWeight.w600,
+      ),
+      hintStyle: TextStyle(
+        fontSize: 14,
+        color: AppColors.grey.withValues(alpha: 0.8),
+      ),
+      filled: true,
+      fillColor: AppColors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: borde(AppColors.grey.withValues(alpha: 0.35)),
+      enabledBorder: borde(AppColors.grey.withValues(alpha: 0.35)),
+      focusedBorder: borde(AppColors.primary, 1.5),
+    );
   }
 
   String _fecha(DateTime? f) {
@@ -294,7 +330,9 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
         _desde != null && _hasta != null && _desde!.isAfter(_hasta!);
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: const BoxDecoration(
           color: AppColors.white,
@@ -302,23 +340,53 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
         ),
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.grey.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'BITÁCORA DE AUDITORÍA',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.6,
+                    color: AppColors.grey,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 const Text(
                   'Filtros',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: AppColors.black,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
+                Divider(
+                  height: 1,
+                  color: AppColors.grey.withValues(alpha: 0.15),
+                ),
+                const SizedBox(height: 20),
                 DropdownButtonFormField<String?>(
                   initialValue: _usuarioId,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Usuario',
-                    border: OutlineInputBorder(),
-                  ),
+                  decoration: _decoracionCampo('Usuario'),
+                  borderRadius: BorderRadius.circular(12),
+                  dropdownColor: AppColors.white,
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
@@ -337,41 +405,43 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
                   controller: _entidad,
                   // Reconstruye las sugerencias resaltadas al escribir.
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    labelText: 'Entidad afectada',
-                    hintText: 'usuario, rol, sesion…',
-                    border: OutlineInputBorder(),
+                  decoration: _decoracionCampo(
+                    'Entidad afectada',
+                    pista: 'usuario, rol, sesion…',
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 6,
-                  runSpacing: 0,
+                  runSpacing: 6,
                   children: [
                     for (final e in widget.entidades)
-                      ActionChip(
-                        label: Text(e, style: const TextStyle(fontSize: 11.5)),
-                        backgroundColor: _entidad.text.trim() == e
-                            ? AppColors.primary.withValues(alpha: 0.15)
-                            : null,
-                        onPressed: () => setState(() => _entidad.text = e),
+                      _Pastilla(
+                        etiqueta: e,
+                        activa: _entidad.text.trim() == e,
+                        compacta: true,
+                        onTap: () => setState(() => _entidad.text = e),
                       ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _elegirFecha(esDesde: true),
-                        child: Text('Desde: ${_fecha(_desde)}'),
+                      child: _CampoFecha(
+                        etiqueta: 'Desde',
+                        valor: _fecha(_desde),
+                        elegida: _desde != null,
+                        onTap: () => _elegirFecha(esDesde: true),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _elegirFecha(esDesde: false),
-                        child: Text('Hasta: ${_fecha(_hasta)}'),
+                      child: _CampoFecha(
+                        etiqueta: 'Hasta',
+                        valor: _fecha(_hasta),
+                        elegida: _hasta != null,
+                        onTap: () => _elegirFecha(esDesde: false),
                       ),
                     ),
                   ],
@@ -381,17 +451,33 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
                       'La fecha inicial no puede ser posterior a la final.',
-                      style: TextStyle(fontSize: 12.5, color: AppColors.primary),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(
-                          const _Filtros(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          minimumSize: const Size.fromHeight(50),
+                          side: BorderSide(
+                            color: AppColors.primary.withValues(alpha: 0.35),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
+                        onPressed: () =>
+                            Navigator.of(context).pop(const _Filtros()),
                         child: const Text('Quitar filtros'),
                       ),
                     ),
@@ -413,6 +499,19 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
+                          disabledBackgroundColor: AppColors.primary.withValues(
+                            alpha: 0.4,
+                          ),
+                          disabledForegroundColor: Colors.white,
+                          elevation: 0,
+                          minimumSize: const Size.fromHeight(50),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         child: const Text('Aplicar'),
                       ),
@@ -428,35 +527,196 @@ class _HojaFiltrosState extends State<_HojaFiltros> {
   }
 }
 
+/// Opcion de filtro: blanca con borde fino; activa en guinda con texto blanco
+/// (mismo estilo que el filtro de fechas de Reportes).
 class _Pastilla extends StatelessWidget {
   const _Pastilla({
     required this.etiqueta,
     required this.activa,
     required this.onTap,
+    this.compacta = false,
   });
 
   final String etiqueta;
   final bool activa;
   final VoidCallback onTap;
 
+  /// Version mas pequena, para las sugerencias de la hoja de filtros.
+  final bool compacta;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: ChoiceChip(
-        label: Text(etiqueta),
-        selected: activa,
-        onSelected: (_) => onTap(),
-        labelStyle: TextStyle(
-          fontSize: 12.5,
-          color: activa ? Colors.white : AppColors.black,
-          fontWeight: activa ? FontWeight.w600 : FontWeight.normal,
+    final radio = BorderRadius.circular(compacta ? 8 : 10);
+
+    final pastilla = Material(
+      color: activa ? AppColors.primary : AppColors.white,
+      borderRadius: radio,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radio,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: EdgeInsets.symmetric(
+            horizontal: compacta ? 10 : 14,
+            vertical: compacta ? 6 : 0,
+          ),
+          alignment: compacta ? null : Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: radio,
+            border: Border.all(
+              color: activa
+                  ? AppColors.primary
+                  : AppColors.grey.withValues(alpha: 0.25),
+            ),
+          ),
+          child: Text(
+            etiqueta,
+            style: TextStyle(
+              fontSize: compacta ? 12 : 13,
+              fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+              color: activa ? AppColors.white : AppColors.black,
+            ),
+          ),
         ),
-        selectedColor: AppColors.primary,
-        backgroundColor: AppColors.white,
-        showCheckmark: false,
-        side: BorderSide(color: AppColors.grey.withValues(alpha: 0.3)),
       ),
+    );
+
+    if (compacta) return pastilla;
+    return Padding(padding: const EdgeInsets.only(right: 8), child: pastilla);
+  }
+}
+
+/// Selector de fecha de la hoja de filtros, con aspecto de campo.
+class _CampoFecha extends StatelessWidget {
+  const _CampoFecha({
+    required this.etiqueta,
+    required this.valor,
+    required this.elegida,
+    required this.onTap,
+  });
+
+  final String etiqueta;
+  final String valor;
+  final bool elegida;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(12);
+
+    return Material(
+      color: AppColors.white,
+      borderRadius: radio,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radio,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: radio,
+            border: Border.all(
+              color: elegida
+                  ? AppColors.primary
+                  : AppColors.grey.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                etiqueta,
+                style: const TextStyle(fontSize: 11.5, color: AppColors.grey),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                valor,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: elegida ? FontWeight.w600 : FontWeight.w400,
+                  color: elegida ? AppColors.black : AppColors.grey,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Boton de la barra de herramientas: blanco con borde fino; con filtros
+/// aplicados se destaca en guinda y muestra cuantos hay.
+class _BotonBarra extends StatelessWidget {
+  const _BotonBarra({
+    required this.texto,
+    this.onTap,
+    this.destacado = false,
+    this.contador = 0,
+  });
+
+  final String texto;
+
+  /// Si es null, el toque lo maneja el widget padre (p. ej. el menu).
+  final VoidCallback? onTap;
+  final bool destacado;
+  final int contador;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(10);
+    final contenido = Container(
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        borderRadius: radio,
+        border: Border.all(
+          color: destacado
+              ? AppColors.primary
+              : AppColors.grey.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            texto,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
+            ),
+          ),
+          if (contador > 0) ...[
+            const SizedBox(width: 8),
+            Container(
+              constraints: const BoxConstraints(minWidth: 20),
+              height: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$contador',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.white,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return Material(
+      color: AppColors.white,
+      borderRadius: radio,
+      child: onTap == null
+          ? contenido
+          : InkWell(onTap: onTap, borderRadius: radio, child: contenido),
     );
   }
 }
@@ -474,38 +734,106 @@ class _FilaEvento extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icono, color, etiqueta) = switch (evento.operacion.toUpperCase()) {
-      'INSERT' => (Icons.add_circle_outline, AppColors.success, 'Alta'),
-      'UPDATE' => (Icons.edit_outlined, AppColors.primary, 'Cambio'),
-      'DELETE' => (Icons.delete_outline, AppColors.primaryLight, 'Baja'),
-      'LOGIN' => (Icons.login, AppColors.grey, 'Ingreso'),
-      'LOGIN_FAILED' => (Icons.lock_outline, AppColors.warning, 'Fallo de acceso'),
-      'EXPORT' => (Icons.file_download_outlined, AppColors.primary, 'Exportación'),
-      _ => (Icons.circle_outlined, AppColors.grey, evento.operacion),
+    // El tipo de operacion se distingue por el color de la franja lateral.
+    final (color, etiqueta) = switch (evento.operacion.toUpperCase()) {
+      'INSERT' => (AppColors.success, 'Alta'),
+      'UPDATE' => (AppColors.primary, 'Cambio'),
+      'DELETE' => (AppColors.primaryLight, 'Baja'),
+      'LOGIN' => (AppColors.grey, 'Ingreso'),
+      'LOGIN_FAILED' => (AppColors.warning, 'Fallo de acceso'),
+      'EXPORT' => (AppColors.primary, 'Exportación'),
+      _ => (AppColors.grey, evento.operacion),
     };
+    final radio = BorderRadius.circular(16);
 
-    return ListTile(
-      onTap: onAbrir,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: CircleAvatar(
-        radius: 19,
-        backgroundColor: color.withValues(alpha: 0.12),
-        child: Icon(icono, size: 19, color: color),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      decoration: BoxDecoration(
+        borderRadius: radio,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      title: Text(
-        '$etiqueta · ${evento.entidad}',
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5),
-      ),
-      subtitle: Text(
-        '$nombre\n${Formato.fechaHora(evento.ocurridoEn)}'
-        '${evento.ipOrigen == null ? '' : ' · ${evento.ipOrigen}'}',
-        style: const TextStyle(fontSize: 12, color: AppColors.grey, height: 1.4),
-      ),
-      isThreeLine: true,
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: AppColors.grey,
-        size: 20,
+      child: Material(
+        color: AppColors.white,
+        borderRadius: radio,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onAbrir,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 4, color: color),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: etiqueta),
+                              TextSpan(
+                                text: '  ·  ${evento.entidad}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.1,
+                            color: AppColors.black,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          nombre,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.black,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${Formato.fechaHora(evento.ocurridoEn)}'
+                          '${evento.ipOrigen == null ? '' : ' · ${evento.ipOrigen}'}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: AppColors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(right: 10),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.grey,
+                    size: 22,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

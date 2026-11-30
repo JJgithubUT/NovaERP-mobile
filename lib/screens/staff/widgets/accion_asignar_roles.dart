@@ -50,6 +50,8 @@ class _AccionAsignarRolesState extends State<AccionAsignarRoles> {
   void _avisar(String mensaje, {bool exito = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         backgroundColor: exito ? AppColors.success : AppColors.primary,
         content: Text(mensaje, style: const TextStyle(color: Colors.white)),
       ),
@@ -64,7 +66,9 @@ class _AccionAsignarRolesState extends State<AccionAsignarRoles> {
       final activos = await _servicio.rolesActivos();
       if (!mounted) return;
       final yaTiene = widget.rolesActuales.map((r) => r.id).toSet();
-      final disponibles = activos.where((r) => !yaTiene.contains(r.id)).toList();
+      final disponibles = activos
+          .where((r) => !yaTiene.contains(r.id))
+          .toList();
 
       if (disponibles.isEmpty) {
         _avisar('El usuario ya tiene todos los roles activos disponibles.');
@@ -140,6 +144,11 @@ class _HojaRoles extends StatefulWidget {
 class _HojaRolesState extends State<_HojaRoles> {
   final _elegidos = <String>{};
 
+  static String _resumen(Rol rol) => rol.accesoTotal
+      ? 'Acceso total'
+      : '${rol.totalPermisos == 1 ? '1 permiso' : '${rol.totalPermisos} permisos'} · '
+            '${rol.usuariosAsignados == 1 ? '1 usuario' : '${rol.usuariosAsignados} usuarios'}';
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -153,58 +162,104 @@ class _HojaRolesState extends State<_HojaRoles> {
       child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Asignar roles',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Solo se muestran los roles activos que el usuario aún no tiene.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.grey),
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.grey.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'FICHA DEL USUARIO',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.6,
+                      color: AppColors.grey,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Asignar roles',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: AppColors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Solo se muestran los roles activos que el usuario aún no '
+                    'tiene.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: AppColors.grey,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Divider(
+                    height: 1,
+                    color: AppColors.grey.withValues(alpha: 0.15),
+                  ),
+                ],
               ),
             ),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
                 children: [
                   for (final rol in widget.disponibles)
-                    CheckboxListTile(
-                      activeColor: AppColors.primary,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: _elegidos.contains(rol.id),
-                      onChanged: (v) => setState(() {
-                        v == true ? _elegidos.add(rol.id) : _elegidos.remove(rol.id);
-                      }),
-                      title: Text(rol.nombre),
-                      subtitle: Text(
-                        rol.accesoTotal
-                            ? 'Acceso total'
-                            : '${rol.totalPermisos == 1 ? '1 permiso' : '${rol.totalPermisos} permisos'} · '
-                                  '${rol.usuariosAsignados == 1 ? '1 usuario' : '${rol.usuariosAsignados} usuarios'}',
-                        style: const TextStyle(fontSize: 12),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _OpcionRol(
+                        nombre: rol.nombre,
+                        resumen: _resumen(rol),
+                        elegido: _elegidos.contains(rol.id),
+                        onTap: () => setState(() {
+                          _elegidos.contains(rol.id)
+                              ? _elegidos.remove(rol.id)
+                              : _elegidos.add(rol.id);
+                        }),
                       ),
                     ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(22, 10, 22, 18),
               child: Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        minimumSize: const Size.fromHeight(50),
+                        side: BorderSide(
+                          color: AppColors.primary.withValues(alpha: 0.35),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       child: const Text('Cancelar'),
                     ),
                   ),
@@ -217,6 +272,19 @@ class _HojaRolesState extends State<_HojaRoles> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
+                        disabledBackgroundColor: AppColors.primary.withValues(
+                          alpha: 0.4,
+                        ),
+                        disabledForegroundColor: Colors.white,
+                        elevation: 0,
+                        minimumSize: const Size.fromHeight(50),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       child: Text(
                         _elegidos.isEmpty
@@ -229,6 +297,89 @@ class _HojaRolesState extends State<_HojaRoles> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rol elegible: recuadro con borde fino; elegido con borde guinda, fondo
+/// tenue y casilla marcada.
+class _OpcionRol extends StatelessWidget {
+  const _OpcionRol({
+    required this.nombre,
+    required this.resumen,
+    required this.elegido,
+    required this.onTap,
+  });
+
+  final String nombre;
+  final String resumen;
+  final bool elegido;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(12);
+
+    return Material(
+      color: elegido
+          ? AppColors.primary.withValues(alpha: 0.05)
+          : AppColors.white,
+      borderRadius: radio,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radio,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          decoration: BoxDecoration(
+            borderRadius: radio,
+            border: Border.all(
+              color: elegido
+                  ? AppColors.primary
+                  : AppColors.grey.withValues(alpha: 0.25),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      nombre,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      resumen,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.grey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Checkbox(
+                value: elegido,
+                onChanged: (_) => onTap(),
+                activeColor: AppColors.primary,
+                side: BorderSide(
+                  color: AppColors.grey.withValues(alpha: 0.6),
+                  width: 1.5,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
