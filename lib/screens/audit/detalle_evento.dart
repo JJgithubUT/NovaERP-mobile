@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/config/app_colors.dart';
@@ -74,138 +75,265 @@ class _DetalleEvento extends StatelessWidget {
     final tenant = context.watch<AuthProvider>().contexto?.tenant;
     final operacion = evento.operacion.toUpperCase();
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.black,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
-          'Detalle del evento',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+    final etiqueta = _etiquetasOperacion[operacion] ?? evento.operacion;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            _Cabecera(
+              operacion: etiqueta,
+              entidad: evento.entidad,
+              idEvento: '${evento.id}',
+              onVolver: () => Navigator.of(context).maybePop(),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -44),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Seccion(
+                          titulo: 'Datos del registro',
+                          hijos: [
+                            _Fila(
+                              titulo: 'Fecha y hora (UTC)',
+                              valor: _utc(evento.ocurridoEn),
+                              detalle:
+                                  'En su zona: ${Formato.fechaHora(evento.ocurridoEn)}',
+                            ),
+                            _Fila(
+                              titulo: 'Tenant',
+                              valor: tenant?.razonSocial ?? '—',
+                              detalle: tenant?.id,
+                            ),
+                            _Fila(
+                              titulo: 'Usuario',
+                              valor:
+                                  nombreUsuario ??
+                                  (evento.usuarioId == null
+                                      ? 'Sistema'
+                                      : 'Usuario'),
+                              detalle: evento.usuarioId,
+                            ),
+                            _Fila(
+                              titulo: 'IP de origen',
+                              valor: evento.ipOrigen ?? '—',
+                            ),
+                            _Fila(
+                              titulo: 'Tipo de operación',
+                              valor: etiqueta,
+                              detalle: evento.operacion,
+                            ),
+                            _Fila(
+                              titulo: 'Entidad afectada',
+                              valor: evento.entidad,
+                              detalle: evento.entidadId,
+                            ),
+                            _Fila(
+                              titulo: 'Criticidad',
+                              valor: evento.criticidad,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        _Payload(evento: evento),
+                        const SizedBox(height: 16),
+                        const _Aviso(
+                          texto:
+                              'Los registros de auditoría son de solo lectura: '
+                              'se almacenan de forma secuencial y no pueden '
+                              'editarse ni borrarse.',
+                          color: AppColors.grey,
+                        ),
+                        SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+    );
+  }
+}
+
+/// Franja primaria: flecha de volver, operacion, entidad y numero de evento.
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({
+    required this.operacion,
+    required this.entidad,
+    required this.idEvento,
+    required this.onVolver,
+  });
+
+  final String operacion;
+  final String entidad;
+  final String idEvento;
+  final VoidCallback onVolver;
+
+  @override
+  Widget build(BuildContext context) {
+    final arriba = MediaQuery.paddingOf(context).top;
+
+    return Container(
+      width: double.infinity,
+      color: AppColors.primary,
+      child: Stack(
         children: [
+          const Positioned(top: -70, right: -70, child: _Anillo(size: 240)),
+          const Positioned(top: -20, right: -20, child: _Anillo(size: 140)),
           Center(
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _etiquetasOperacion[operacion] ?? evento.operacion,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(28, arriba + 64, 28, 84),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'BITÁCORA · EVENTO #$idEvento',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2.0,
+                        color: AppColors.white.withValues(alpha: 0.7),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    Text(
+                      entidad,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                        color: AppColors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppColors.white.withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: Text(
+                        operacion,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  evento.entidad,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.black,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Evento #${evento.id}',
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.grey),
-                ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: 24),
-
-          _Seccion(
-            titulo: 'Datos del registro',
-            hijos: [
-              _Fila(
-                icono: Icons.schedule_outlined,
-                titulo: 'Fecha y hora (UTC)',
-                valor: _utc(evento.ocurridoEn),
-                detalle: 'En su zona: ${Formato.fechaHora(evento.ocurridoEn)}',
-              ),
-              _Fila(
-                icono: Icons.business_outlined,
-                titulo: 'Tenant',
-                valor: tenant?.razonSocial ?? '—',
-                detalle: tenant?.id,
-              ),
-              _Fila(
-                icono: Icons.person_outline,
-                titulo: 'Usuario',
-                valor:
-                    nombreUsuario ??
-                    (evento.usuarioId == null ? 'Sistema' : 'Usuario'),
-                detalle: evento.usuarioId,
-              ),
-              _Fila(
-                icono: Icons.public_outlined,
-                titulo: 'IP de origen',
-                valor: evento.ipOrigen ?? '—',
-              ),
-              _Fila(
-                icono: Icons.bolt_outlined,
-                titulo: 'Tipo de operación',
-                valor: _etiquetasOperacion[operacion] ?? evento.operacion,
-                detalle: evento.operacion,
-              ),
-              _Fila(
-                icono: Icons.dataset_outlined,
-                titulo: 'Entidad afectada',
-                valor: evento.entidad,
-                detalle: evento.entidadId,
-              ),
-              _Fila(
-                icono: Icons.flag_outlined,
-                titulo: 'Criticidad',
-                valor: evento.criticidad,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-          _Payload(evento: evento),
-
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.grey.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.lock_outline, size: 18, color: AppColors.grey),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Los registros de auditoría son de solo lectura: se '
-                    'almacenan de forma secuencial y no pueden editarse ni '
-                    'borrarse.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.grey,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ],
+          // Flecha fija en la esquina superior izquierda.
+          Positioned(
+            top: arriba + 8,
+            left: 8,
+            child: IconButton(
+              onPressed: onVolver,
+              icon: const Icon(Icons.arrow_back_rounded),
+              color: AppColors.white,
+              tooltip: 'Volver',
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Aviso con franja lateral del [color] indicado.
+class _Aviso extends StatelessWidget {
+  const _Aviso({required this.texto, required this.color, this.margen});
+
+  final String texto;
+  final Color color;
+  final EdgeInsets? margen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: margen,
+      decoration: BoxDecoration(
+        color: color == AppColors.grey
+            ? AppColors.white
+            : color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: color == AppColors.grey
+              ? AppColors.grey.withValues(alpha: 0.18)
+              : color.withValues(alpha: 0.30),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 3, color: color),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  texto,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.45,
+                    color: color == AppColors.grey
+                        ? AppColors.grey
+                        : AppColors.black,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Anillo blanco muy tenue para la cabecera (mismo detalle que el login).
+class _Anillo extends StatelessWidget {
+  const _Anillo({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.white.withValues(alpha: 0.10),
+            width: 1.5,
+          ),
+        ),
       ),
     );
   }
@@ -249,13 +377,7 @@ class _Payload extends StatelessWidget {
       }
       if (filas.isEmpty) {
         filas.add(
-          const ListTile(
-            dense: true,
-            title: Text(
-              'Sin diferencias en los campos registrados.',
-              style: TextStyle(fontSize: 13, color: AppColors.grey),
-            ),
-          ),
+          const _SinValores('Sin diferencias en los campos registrados.'),
         );
       }
     } else if (despues != null) {
@@ -270,15 +392,7 @@ class _Payload extends StatelessWidget {
       }
     } else {
       titulo = 'Payload diferencial';
-      filas.add(
-        const ListTile(
-          dense: true,
-          title: Text(
-            'Este evento no registra valores.',
-            style: TextStyle(fontSize: 13, color: AppColors.grey),
-          ),
-        ),
-      );
+      filas.add(const _SinValores('Este evento no registra valores.'));
     }
 
     final enmascarados = evento.camposEnmascarados;
@@ -290,21 +404,17 @@ class _Payload extends StatelessWidget {
       titulo: titulo,
       hijos: [
         if (enmascarados.isNotEmpty || ocultos.isNotEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            color: AppColors.warning.withValues(alpha: 0.08),
-            child: Text(
-              [
-                if (enmascarados.isNotEmpty)
-                  'Los datos sensibles (${enmascarados.join(', ')}) se '
-                      'guardan enmascarados como $_redactado.',
-                if (ocultos.isNotEmpty)
-                  'La app oculta ${ocultos.join(', ')}: puede incluir '
-                      'enlaces con tokens.',
-              ].join('\n'),
-              style: const TextStyle(fontSize: 11.5, height: 1.35),
-            ),
+          _Aviso(
+            margen: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+            color: AppColors.warning,
+            texto: [
+              if (enmascarados.isNotEmpty)
+                'Los datos sensibles (${enmascarados.join(', ')}) se '
+                    'guardan enmascarados como $_redactado.',
+              if (ocultos.isNotEmpty)
+                'La app oculta ${ocultos.join(', ')}: puede incluir '
+                    'enlaces con tokens.',
+            ].join('\n'),
           ),
         ...filas,
       ],
@@ -337,7 +447,7 @@ class _FilaValor extends StatelessWidget {
     final mostrarAmbos = cambio && !soloAntes;
     if (_camposOcultos.contains(clave)) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -356,7 +466,7 @@ class _FilaValor extends StatelessWidget {
       );
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -393,10 +503,6 @@ class _Valor extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (enmascarado) ...[
-          const Icon(Icons.lock_outline, size: 14, color: AppColors.warning),
-          const SizedBox(width: 4),
-        ],
         Expanded(
           child: Text(
             texto,
@@ -416,6 +522,7 @@ class _Valor extends StatelessWidget {
   }
 }
 
+/// Tarjeta blanca con etiqueta de seccion y filas separadas por lineas finas.
 class _Seccion extends StatelessWidget {
   const _Seccion({required this.titulo, required this.hijos});
 
@@ -424,73 +531,116 @@ class _Seccion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          titulo,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: AppColors.black,
-            letterSpacing: 0.5,
+    final linea = Divider(
+      height: 1,
+      indent: 18,
+      endIndent: 18,
+      color: AppColors.grey.withValues(alpha: 0.15),
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.only(top: 18, bottom: 6),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.black.withValues(alpha: 0.08),
+            blurRadius: 26,
+            offset: const Offset(0, 12),
           ),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          width: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.grey.withValues(alpha: 0.2)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+            child: Text(
+              titulo.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.6,
+                color: AppColors.grey,
+              ),
+            ),
           ),
-          child: Column(children: hijos),
-        ),
-      ],
+          for (var i = 0; i < hijos.length; i++) ...[
+            if (i > 0 && hijos[i] is! _Aviso && hijos[i - 1] is! _Aviso) linea,
+            hijos[i],
+          ],
+        ],
+      ),
     );
   }
 }
 
+/// Fila de dato: etiqueta, valor y un detalle tecnico opcional (ids, codigos).
 class _Fila extends StatelessWidget {
-  const _Fila({
-    required this.icono,
-    required this.titulo,
-    required this.valor,
-    this.detalle,
-  });
+  const _Fila({required this.titulo, required this.valor, this.detalle});
 
-  final IconData icono;
   final String titulo;
   final String valor;
   final String? detalle;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      dense: true,
-      leading: Icon(icono, size: 20, color: AppColors.grey),
-      title: Text(
-        titulo,
-        style: const TextStyle(fontSize: 12, color: AppColors.grey),
-      ),
-      subtitle: Column(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
+            titulo,
+            style: const TextStyle(fontSize: 12, color: AppColors.grey),
+          ),
+          const SizedBox(height: 3),
+          Text(
             valor,
             style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
+              fontSize: 14.5,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
               color: AppColors.black,
             ),
           ),
-          if (detalle != null)
+          if (detalle != null) ...[
+            const SizedBox(height: 2),
             Text(
               detalle!,
-              style: const TextStyle(fontSize: 11, color: AppColors.grey),
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.35,
+                color: AppColors.grey.withValues(alpha: 0.95),
+              ),
             ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Mensaje cuando el payload no tiene nada que mostrar.
+class _SinValores extends StatelessWidget {
+  const _SinValores(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      child: Text(
+        texto,
+        style: const TextStyle(
+          fontSize: 13,
+          height: 1.4,
+          color: AppColors.grey,
+        ),
       ),
     );
   }

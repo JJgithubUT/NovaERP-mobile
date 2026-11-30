@@ -54,6 +54,18 @@ class FiltroFechas extends StatelessWidget {
           : null,
       helpText: 'Periodo del reporte',
       saveText: 'Aplicar',
+      // El calendario usa los mismos colores que el resto de la app.
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            primary: AppColors.primary,
+            onPrimary: AppColors.white,
+            surface: AppColors.white,
+            onSurface: AppColors.black,
+          ),
+        ),
+        child: child!,
+      ),
     );
     if (rango != null) onCambio(rango.start, rango.end);
   }
@@ -61,17 +73,21 @@ class FiltroFechas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 48,
+      height: 52,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
           _Pastilla(
             etiqueta: 'Todo',
             activa: !_hayFiltro,
             onTap: () => onCambio(null, null),
           ),
-          _Pastilla(etiqueta: 'Hoy', activa: false, onTap: () => _ultimosDias(1)),
+          _Pastilla(
+            etiqueta: 'Hoy',
+            activa: false,
+            onTap: () => _ultimosDias(1),
+          ),
           _Pastilla(
             etiqueta: '7 días',
             activa: false,
@@ -85,7 +101,7 @@ class FiltroFechas extends StatelessWidget {
           _Pastilla(
             etiqueta: _hayFiltro ? _etiqueta : 'Personalizado',
             activa: _hayFiltro,
-            icono: Icons.date_range,
+            icono: Icons.date_range_rounded,
             onTap: () => _rangoAMedida(context),
           ),
         ],
@@ -94,6 +110,7 @@ class FiltroFechas extends StatelessWidget {
   }
 }
 
+/// Opcion del filtro: blanca con borde fino; activa en guinda con texto blanco.
 class _Pastilla extends StatelessWidget {
   const _Pastilla({
     required this.etiqueta,
@@ -109,28 +126,52 @@ class _Pastilla extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorTexto = activa ? AppColors.white : AppColors.black;
+    final radio = BorderRadius.circular(10);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: ChoiceChip(
-        avatar: icono == null
-            ? null
-            : Icon(
-                icono,
-                size: 15,
-                color: activa ? Colors.white : AppColors.grey,
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: activa ? AppColors.primary : AppColors.white,
+        borderRadius: radio,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radio,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: radio,
+              border: Border.all(
+                color: activa
+                    ? AppColors.primary
+                    : AppColors.grey.withValues(alpha: 0.25),
               ),
-        label: Text(etiqueta),
-        selected: activa,
-        onSelected: (_) => onTap(),
-        labelStyle: TextStyle(
-          fontSize: 12.5,
-          color: activa ? Colors.white : AppColors.black,
-          fontWeight: activa ? FontWeight.w600 : FontWeight.normal,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icono != null) ...[
+                  Icon(
+                    icono,
+                    size: 15,
+                    color: activa ? AppColors.white : AppColors.grey,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  etiqueta,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+                    color: colorTexto,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        selectedColor: AppColors.primary,
-        backgroundColor: AppColors.white,
-        showCheckmark: false,
-        side: BorderSide(color: AppColors.grey.withValues(alpha: 0.3)),
       ),
     );
   }

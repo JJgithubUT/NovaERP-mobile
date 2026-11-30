@@ -119,44 +119,58 @@ class AlertasTabState extends State<AlertasTab> {
       children: [
         Container(
           width: double.infinity,
-          margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.fromLTRB(16, 14, 16, 4),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.06),
+            color: AppColors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+            border: Border.all(color: AppColors.grey.withValues(alpha: 0.18)),
           ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.mark_email_read_outlined,
-                size: 20,
-                color: AppColors.primary,
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Cuando una cuenta se bloquea por intentos fallidos, el '
-                  'sistema avisa por correo a los administradores de la '
-                  'organización. Los avisos son automáticos y no se pueden '
-                  'desactivar. Aquí se muestran los eventos de seguridad; la '
-                  'app no muestra el estado de entrega de los correos.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: AppColors.black,
+          clipBehavior: Clip.antiAlias,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 3, color: AppColors.primary),
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Avisos automáticos por correo',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.black,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Cuando una cuenta se bloquea por intentos fallidos, el '
+                          'sistema avisa por correo a los administradores de la '
+                          'organización. Los avisos son automáticos y no se pueden '
+                          'desactivar. Aquí se muestran los eventos de seguridad; la '
+                          'app no muestra el estado de entrega de los correos.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.45,
+                            color: AppColors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         SizedBox(
-          height: 44,
+          height: 52,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             children: [
               for (final e in _tipos.entries)
                 _Pastilla(
@@ -208,6 +222,8 @@ class AlertasTabState extends State<AlertasTab> {
   }
 }
 
+/// Opcion del filtro: blanca con borde fino; activa en guinda con texto blanco
+/// (mismo estilo que el filtro de fechas de Actividad).
 class _Pastilla extends StatelessWidget {
   const _Pastilla({
     required this.etiqueta,
@@ -221,21 +237,38 @@ class _Pastilla extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(10);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: ChoiceChip(
-        label: Text(etiqueta),
-        selected: activa,
-        onSelected: (_) => onTap(),
-        labelStyle: TextStyle(
-          fontSize: 12.5,
-          color: activa ? Colors.white : AppColors.black,
-          fontWeight: activa ? FontWeight.w600 : FontWeight.normal,
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: activa ? AppColors.primary : AppColors.white,
+        borderRadius: radio,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radio,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: radio,
+              border: Border.all(
+                color: activa
+                    ? AppColors.primary
+                    : AppColors.grey.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Text(
+              etiqueta,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+                color: activa ? AppColors.white : AppColors.black,
+              ),
+            ),
+          ),
         ),
-        selectedColor: AppColors.primary,
-        backgroundColor: AppColors.white,
-        showCheckmark: false,
-        side: BorderSide(color: AppColors.grey.withValues(alpha: 0.3)),
       ),
     );
   }
@@ -258,64 +291,117 @@ class _FilaAlerta extends StatelessWidget {
     final critica = evento.criticidad.toUpperCase() == 'ALTA';
     final color = bloqueo ? AppColors.primaryLight : AppColors.warning;
 
-    return ListTile(
-      onTap: onAbrir,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: CircleAvatar(
-        radius: 19,
-        backgroundColor: color.withValues(alpha: 0.12),
-        child: Icon(
-          bloqueo ? Icons.lock_outline : Icons.report_gmailerrorred_outlined,
-          size: 19,
-          color: color,
-        ),
-      ),
-      title: Row(
-        children: [
-          Flexible(
-            child: Text(
-              bloqueo ? 'Cuenta bloqueada' : 'Intento fallido',
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14.5,
-              ),
-            ),
+    final radio = BorderRadius.circular(16);
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      decoration: BoxDecoration(
+        borderRadius: radio,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
-          if (critica) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Text(
-                'ALTA',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primaryLight,
-                ),
-              ),
-            ),
-          ],
         ],
       ),
-      subtitle: Text(
-        '$nombre\n${Formato.fechaHora(evento.ocurridoEn)}'
-        '${evento.ipOrigen == null ? '' : ' · ${evento.ipOrigen}'}',
-        style: const TextStyle(
-          fontSize: 12,
-          color: AppColors.grey,
-          height: 1.4,
+      child: Material(
+        color: AppColors.white,
+        borderRadius: radio,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onAbrir,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Franja de color: guinda para bloqueos, warning para intentos.
+                Container(width: 4, color: color),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                bloqueo
+                                    ? 'Cuenta bloqueada'
+                                    : 'Intento fallido',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.1,
+                                  color: AppColors.black,
+                                ),
+                              ),
+                            ),
+                            if (critica) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryLight.withValues(
+                                    alpha: 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'ALTA',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: AppColors.primaryLight,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          nombre,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.black,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${Formato.fechaHora(evento.ocurridoEn)}'
+                          '${evento.ipOrigen == null ? '' : ' · ${evento.ipOrigen}'}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: AppColors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(right: 10),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.grey,
+                    size: 22,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-      isThreeLine: true,
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: AppColors.grey,
-        size: 20,
       ),
     );
   }
