@@ -5,6 +5,7 @@ import '../../core/auth/permisos.dart';
 import '../../core/config/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import '../audit/auditoria_screen.dart';
+import '../inventory/inventario_screen.dart';
 import '../profile/profile_screen.dart';
 import '../reports/reportes_screen.dart';
 import '../staff/staff_screen.dart';
@@ -37,6 +38,13 @@ class _HomeScreenState extends State<HomeScreen> {
         iconoActivo: Icons.home,
         pantalla: _PanelInicio(),
       ),
+      if (auth.veInventario)
+        const _Seccion(
+          etiqueta: 'Inventario',
+          icono: Icons.inventory_2_outlined,
+          iconoActivo: Icons.inventory_2,
+          pantalla: InventarioScreen(),
+        ),
       if (auth.vePersonal)
         const _Seccion(
           etiqueta: 'Personal',
@@ -79,7 +87,12 @@ class _HomeScreenState extends State<HomeScreen> {
         type: BottomNavigationBarType.fixed,
         backgroundColor: AppColors.white,
         selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.grey,
+        // Gris de texto (contraste 5.3:1) y no el gris de iconos (2.2:1).
+        unselectedItemColor: AppColors.textSecondary,
+        // Con hasta seis destinos en un telefono de 360 dp, "Inventario" no cabe
+        // a 12 sp y se cortaba ("Inventar…").
+        selectedFontSize: 11,
+        unselectedFontSize: 11,
         onTap: (i) => setState(() => _indice = i),
         items: [
           for (final s in secciones)
@@ -140,7 +153,10 @@ class _PanelInicio extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               auth.contexto?.tenant.razonSocial ?? '',
-              style: const TextStyle(fontSize: 14, color: AppColors.grey),
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),

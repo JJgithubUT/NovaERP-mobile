@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../config/api_constants.dart';
 import 'api_exception.dart';
@@ -54,6 +55,13 @@ class ApiClient {
   static final ApiClient instancia = ApiClient._interno();
 
   late final Dio _dio;
+
+  /// Solo para pruebas: cambia el adaptador HTTP de Dio para simular el backend
+  /// sin red (ver `test/ayuda/api_falsa.dart`). Sin esto, bajo `flutter test`
+  /// toda peticion responde 400.
+  @visibleForTesting
+  set adaptadorParaPruebas(HttpClientAdapter adaptador) =>
+      _dio.httpClientAdapter = adaptador;
   final TokenStorage _tokenStorage = TokenStorage();
 
   /// Lo fija AuthProvider al arrancar. Se dispara cuando el backend responde
@@ -209,7 +217,7 @@ class ApiClient {
     if (cuerpo is! Map) {
       return ApiException(
         statusCode: status,
-        mensaje: 'El servidor respondio con un error ($status).',
+        mensaje: 'El servidor respondió con un error ($status).',
       );
     }
 
@@ -219,9 +227,10 @@ class ApiClient {
 
     return ApiException(
       statusCode: status,
-      mensaje: mensaje ?? 'El servidor respondio con un error ($status).',
+      mensaje: mensaje ?? 'El servidor respondió con un error ($status).',
       campo: cuerpo['campo']?.toString(),
       permisoRequerido: cuerpo['permiso_requerido']?.toString(),
+      extra: Map<String, dynamic>.from(cuerpo),
     );
   }
 }

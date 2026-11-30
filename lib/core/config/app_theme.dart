@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
+
 class AppTheme {
   // Paleta de colores solicitada
   static const Color guindaBase = Color(0xFF73030D);
@@ -33,7 +35,15 @@ class AppTheme {
           fontWeight: FontWeight.bold,
         ),
         bodyLarge: TextStyle(color: negroProfundo, fontSize: 16),
-        bodyMedium: TextStyle(color: grisMedio, fontSize: 14),
+        // Gris de TEXTO (6B6B6B, 5.3:1 sobre blanco): el gris medio de la paleta
+        // (AFAFAF, 2.2:1) solo sirve para bordes e iconos. Es el color que
+        // heredan el cuerpo de los dialogos y todo Text sin color propio.
+        bodyMedium: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+      ),
+      // Con ColorScheme.light el color de los Divider salia negro puro.
+      dividerTheme: const DividerThemeData(
+        color: Color(0x1F000000),
+        thickness: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -55,6 +65,11 @@ class AppTheme {
           borderSide: const BorderSide(color: guindaBase, width: 2),
         ),
         labelStyle: const TextStyle(color: grisMedio),
+        // Sin esto la sugerencia y la ayuda salian casi negras (el esquema no
+        // define onSurfaceVariant) y una sugerencia como "0.00" parecia un valor
+        // ya escrito.
+        hintStyle: const TextStyle(color: AppColors.textSecondary),
+        helperStyle: const TextStyle(color: AppColors.textSecondary),
       ),
     );
   }

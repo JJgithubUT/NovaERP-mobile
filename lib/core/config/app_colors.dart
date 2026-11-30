@@ -20,6 +20,11 @@ class AppColors {
   /// Gris
   static const Color grey = Color(0xFFAFAFAF);
 
+  /// Gris oscuro para texto secundario sobre fondo claro: `grey` (#AFAFAF)
+  /// no llega al contraste minimo de lectura (4.5:1) sobre blanco; este si
+  /// (5.3:1). Lo usan las pantallas de inventario.
+  static const Color textSecondary = Color(0xFF6B6B6B);
+
   /// Blanco
   static const Color white = Colors.white;
 

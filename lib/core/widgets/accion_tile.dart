@@ -29,6 +29,10 @@ class AccionTile extends StatelessWidget {
     final color = deshabilitado
         ? AppColors.grey
         : (peligrosa ? AppColors.primaryLight : AppColors.primary);
+    // El texto de una fila deshabilitada sigue siendo informacion util (por
+    // ejemplo "La baja no se puede revertir"): se queda en el gris de texto, no
+    // en el gris de los iconos (2.2:1).
+    const colorTextoDeshabilitado = AppColors.textSecondary;
 
     return ListTile(
       enabled: !deshabilitado,
@@ -45,10 +49,16 @@ class AccionTile extends StatelessWidget {
         style: TextStyle(
           fontSize: 14.5,
           fontWeight: FontWeight.w600,
-          color: deshabilitado ? AppColors.grey : AppColors.black,
+          color: deshabilitado ? colorTextoDeshabilitado : AppColors.black,
         ),
       ),
-      subtitle: Text(detalle, style: const TextStyle(fontSize: 12)),
+      subtitle: Text(
+        detalle,
+        style: TextStyle(
+          fontSize: 12,
+          color: deshabilitado ? colorTextoDeshabilitado : null,
+        ),
+      ),
       onTap: deshabilitado ? null : onTap,
     );
   }

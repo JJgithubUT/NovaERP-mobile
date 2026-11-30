@@ -21,6 +21,7 @@ class ListaPaginada<T> extends StatefulWidget {
     required this.itemBuilder,
     this.mensajeVacio = 'No hay registros',
     this.mensajeError,
+    this.causaDelError,
     this.iconoVacio = Icons.inbox_outlined,
     this.cabecera,
     this.separador = true,
@@ -37,6 +38,13 @@ class ListaPaginada<T> extends StatefulWidget {
   /// Texto a mostrar si la consulta falla (en lugar del que devuelve el
   /// servidor). Util cuando el criterio de aceptacion fija el mensaje.
   final String? mensajeError;
+
+  /// Explica el fallo en una linea aparte, debajo de [mensajeError] (por
+  /// ejemplo "No se pudo conectar con el servidor..."). Solo se consulta cuando
+  /// hay [mensajeError] y el servidor respondio con un error o no respondio: el
+  /// 403 conserva el texto del servidor, y un fallo inesperado al leer la
+  /// respuesta (que no se sabe explicar) muestra solo [mensajeError].
+  final String? Function(ApiException error)? causaDelError;
   final IconData iconoVacio;
 
   /// Contenido fijo sobre la lista (buscador, filtros, totales).
@@ -67,6 +75,10 @@ class ListaPaginadaState<T> extends State<ListaPaginada<T>> {
   bool _hayMas = true;
   bool _cargando = false;
   ApiException? _error;
+
+  /// Linea de causa de `_error` (ver [ListaPaginada.causaDelError]); null si no
+  /// hay o no se supo explicar.
+  String? _causa;
 
   int get total => _total;
 
@@ -99,6 +111,7 @@ class ListaPaginadaState<T> extends State<ListaPaginada<T>> {
     setState(() {
       _cargando = true;
       _error = null;
+      _causa = null;
     });
 
     try {
@@ -114,10 +127,34 @@ class ListaPaginadaState<T> extends State<ListaPaginada<T>> {
       // Tras el setState, para que quien escuche pueda reconstruir su cabecera
       // con el acumulado ya actualizado.
       widget.onDatosCargados?.call(List.unmodifiable(_elementos), _total);
+      // Si lo cargado no llena la pantalla (ventana alta, zoom reducido) no hay
+      // nada que desplazar y `_alDesplazar` nunca se dispararia: se comprueba
+      // tras pintar y se pide la siguiente pagina hasta que haya de donde bajar.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && generacion == _generacion) _alDesplazar();
+      });
     } on ApiException catch (e) {
       if (!mounted || generacion != _generacion) return;
+      // La causa se arma aqui, una sola vez: el 403 y la ausencia de texto fijo
+      // no la usan, y un fallo inesperado (rama de abajo) no tiene ninguna.
+      final causa = widget.mensajeError == null || e.esPermisoDenegado
+          ? null
+          : widget.causaDelError?.call(e);
       setState(() {
         _error = e;
+        _causa = causa;
+        _cargando = false;
+      });
+    } catch (_) {
+      // Cualquier otro fallo (por ejemplo un campo con un tipo inesperado al
+      // leer la respuesta) se trata como error de consulta: sin esto el
+      // indicador de carga giraria para siempre.
+      if (!mounted || generacion != _generacion) return;
+      setState(() {
+        _error = ApiException(
+          mensaje:
+              widget.mensajeError ?? 'No fue posible completar la consulta.',
+        );
         _cargando = false;
       });
     }
@@ -137,7 +174,15 @@ class ListaPaginadaState<T> extends State<ListaPaginada<T>> {
       _hayMas = true;
       _cargando = false;
       _error = null;
+      _causa = null;
     });
+    // Al tope: si la respuesta llega en el mismo cuadro la lista no llega a
+    // desmontarse y conservaria el desplazamiento viejo, que con menos
+    // resultados deja ver solo las ultimas filas (por ejemplo al cambiar un
+    // filtro estando abajo). Va DESPUES de reiniciar el estado: el salto avisa
+    // al escuchador de scroll, que a lo sumo pide la pagina 1 (y la llamada de
+    // abajo, ya con la carga en curso, no la repite).
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
     await _cargarSiguientePagina();
   }
 
@@ -160,10 +205,14 @@ class ListaPaginadaState<T> extends State<ListaPaginada<T>> {
         _total = lote.total;
         _hayMas = lote.hayMasPaginas;
         _error = null;
+        _causa = null;
       });
       widget.onDatosCargados?.call(List.unmodifiable(_elementos), _total);
     } on ApiException {
       // Se conserva lo que ya estaba en pantalla.
+    } catch (_) {
+      // Igual con cualquier otro fallo: el refresco de fondo no debe romper
+      // lo que ya se ve.
     }
   }
 
@@ -181,6 +230,7 @@ class ListaPaginadaState<T> extends State<ListaPaginada<T>> {
         detalle: _error!.esPermisoDenegado
             ? _error!.mensaje
             : (widget.mensajeError ?? _error!.mensaje),
+        causa: _causa,
         accion: _error!.esPermisoDenegado ? null : recargar,
       );
     }
@@ -240,6 +290,7 @@ class ListaPaginadaState<T> extends State<ListaPaginada<T>> {
             cargando: _cargando,
             error: _error,
             mensajeError: widget.mensajeError,
+            causa: _causa,
             hayMas: _hayMas,
             onReintentar: _cargarSiguientePagina,
           );
@@ -256,6 +307,7 @@ class _Pie extends StatelessWidget {
     required this.hayMas,
     required this.onReintentar,
     this.mensajeError,
+    this.causa,
   });
 
   final bool cargando;
@@ -265,6 +317,9 @@ class _Pie extends StatelessWidget {
   /// criterio de aceptacion lo fija, tambien aplica al fallar una pagina
   /// posterior (y evita mostrar el texto tecnico con la URL del servidor).
   final String? mensajeError;
+
+  /// Linea de causa bajo [mensajeError], si se supo explicar el fallo.
+  final String? causa;
   final bool hayMas;
   final VoidCallback onReintentar;
 
@@ -299,8 +354,23 @@ class _Pie extends StatelessWidget {
                     ? error!.mensaje
                     : (mensajeError ?? error!.mensaje),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.grey),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
               ),
+              if (causa != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    causa!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 8),
               TextButton(
                 onPressed: onReintentar,
@@ -322,18 +392,27 @@ class _EstadoMensaje extends StatelessWidget {
     required this.icono,
     required this.titulo,
     this.detalle,
+    this.causa,
     this.accion,
   });
 
   final IconData icono;
   final String titulo;
   final String? detalle;
+
+  /// Segunda linea de explicacion, bajo [detalle] (ver
+  /// [ListaPaginada.causaDelError]).
+  final String? causa;
   final Future<void> Function()? accion;
 
   @override
   Widget build(BuildContext context) {
+    // Desplazable: con la letra grande en un telefono chico el mensaje es mas
+    // alto que el espacio que le toca (la mitad de la pantalla) y se
+    // desbordaba; asi se puede recorrer. Con el tamano normal es un Center de
+    // siempre: la vista se ajusta a su contenido.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -355,7 +434,21 @@ class _EstadoMensaje extends StatelessWidget {
               Text(
                 detalle!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.grey),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+            if (causa != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                causa!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
             if (accion != null) ...[

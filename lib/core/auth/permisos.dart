@@ -80,14 +80,10 @@ class Permisos {
     ajustesLeer,
     transferenciasLeer,
     alertasLeer,
-  ];
-
-  static const puertaReportes = [
-    reportesLeer,
-    bitacoraLeer,
-    valuacionLeer,
     kardexLeer,
   ];
+
+  static const puertaReportes = [reportesLeer, bitacoraLeer, valuacionLeer];
 
   static const puertaPersonal = [usuariosLeer, rolesLeer];
 }

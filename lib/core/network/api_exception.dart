@@ -17,11 +17,17 @@ class ApiException implements Exception {
   /// que permiso hay que darle al rol.
   final String? permisoRequerido;
 
+  /// Cuerpo completo de la respuesta de error (solo si el servidor mando un
+  /// objeto JSON). Algunas reglas de negocio traen datos extra, por ejemplo el
+  /// 422 de stock insuficiente incluye `stock_actual` con la existencia real.
+  final Map<String, dynamic>? extra;
+
   const ApiException({
     required this.mensaje,
     this.statusCode,
     this.campo,
     this.permisoRequerido,
+    this.extra,
   });
 
   /// La sesion ya no sirve: hay que volver al login.
