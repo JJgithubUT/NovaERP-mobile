@@ -7,6 +7,7 @@ import '../../core/config/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import 'widgets/actividad_tab.dart';
 import 'widgets/alertas_tab.dart';
+import 'widgets/valuacion_tab.dart';
 
 /// Modulo de reportes y notificaciones (EP05): actividad de usuarios y alertas
 /// de seguridad.
@@ -14,6 +15,7 @@ import 'widgets/alertas_tab.dart';
 /// Las pestanas salen de los permisos efectivos, no del nombre del rol:
 ///   Actividad -> `core:reportes:leer`
 ///   Alertas   -> `core:bitacora:leer`
+///   Valuacion -> `inventario:valuacion:leer` (HU68, de inventario)
 /// La bitacora de auditoria vive en su propio modulo (screens/audit).
 ///
 /// Este archivo es BASE: ninguna HU de EP05 necesita editarlo. Cada una vive en
@@ -21,6 +23,7 @@ import 'widgets/alertas_tab.dart';
 ///   HU23 -> widgets/actividad_tab.dart (reporte, filtros y exportacion)
 ///   HU24 -> screens/audit/widgets/accion_exportar_bitacora.dart
 ///   HU25 -> widgets/alertas_tab.dart (alertas de seguridad)
+///   HU68 -> widgets/valuacion_tab.dart (valuacion del inventario, EP06)
 class ReportesScreen extends StatelessWidget {
   const ReportesScreen({super.key});
 
@@ -33,6 +36,8 @@ class ReportesScreen extends StatelessWidget {
         const _Pestana('Actividad', ActividadTab()),
       if (auth.puede(Permisos.bitacoraLeer))
         const _Pestana('Alertas', AlertasTab()),
+      if (auth.puede(Permisos.valuacionLeer))
+        const _Pestana('Valuación', ValuacionTab()),
     ];
 
     if (pestanas.isEmpty) {
@@ -67,7 +72,7 @@ class ReportesScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           height: 1.4,
-                          color: AppColors.grey,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                     ),

@@ -6,6 +6,7 @@ import '../../core/auth/permisos.dart';
 import '../../core/config/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import '../audit/auditoria_screen.dart';
+import '../inventory/inventario_screen.dart';
 import '../profile/profile_screen.dart';
 import '../reports/reportes_screen.dart';
 import '../staff/staff_screen.dart';
@@ -38,6 +39,13 @@ class _HomeScreenState extends State<HomeScreen> {
         iconoActivo: Icons.home_rounded,
         pantalla: _PanelInicio(),
       ),
+      if (auth.veInventario)
+        const _Seccion(
+          etiqueta: 'Inventario',
+          icono: Icons.inventory_2_outlined,
+          iconoActivo: Icons.inventory_2,
+          pantalla: InventarioScreen(),
+        ),
       if (auth.vePersonal)
         const _Seccion(
           etiqueta: 'Personal',
@@ -157,7 +165,6 @@ class _ItemNavegacion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = activo ? AppColors.primary : AppColors.grey;
-
     return InkWell(
       onTap: onTap,
       child: Column(

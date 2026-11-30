@@ -59,6 +59,22 @@ class ApiConstants {
   // --- Reportes (EP05). Actividad de usuarios; con ?formato=csv|pdf exporta.
   static const String reporteActividad = '/api/core/reportes/actividad/';
 
+  // --- Inventario (EP06). Catalogos, operaciones de stock y consultas.
+  static const String productos = '/api/inventario/productos/';
+  static const String almacenes = '/api/inventario/almacenes/';
+  static const String movimientos = '/api/inventario/movimientos/';
+  static const String ajustes = '/api/inventario/ajustes/';
+  static const String transferencias = '/api/inventario/transferencias/';
+  static const String stockDisponible = '/api/inventario/stock-disponible/';
+  static const String kardex = '/api/inventario/kardex/';
+  static const String valuacion = '/api/inventario/valuacion/';
+  static const String alertasStockMinimo =
+      '/api/inventario/alertas-stock-minimo/';
+
+  /// Ruta del acuse de una alerta de stock minimo (POST = marcar notificada).
+  static String alertaNotificar(int id) =>
+      '/api/inventario/alertas-stock-minimo/$id/notificar/';
+
   /// Base de la URL de activacion que se comparte al dar de alta un usuario,
   /// p. ej. 'https://erp.miempresa.com/activar'.
   ///

@@ -67,6 +67,22 @@ class AuthProvider with ChangeNotifier {
   bool puedeAlguno(List<String> codigos) =>
       _contexto?.puedeAlguno(codigos) ?? false;
 
+  /// Solo para pruebas: deja la sesion activa con un contexto ya resuelto
+  /// (permisos incluidos), sin pasar por el login de dos fases.
+  @visibleForTesting
+  void simularContexto(ContextoSesion contexto) {
+    _contexto = contexto;
+    _estado = EstadoSesion.activa;
+    notifyListeners();
+  }
+
+  /// El costo de referencia de un producto es informacion interna: lo ve quien
+  /// puede editar el catalogo o consultar la valuacion. El precio de venta lo
+  /// ve cualquiera que pueda leer el catalogo. (Es solo presentacion: el
+  /// backend no tiene un permiso aparte y manda ambos campos siempre.)
+  bool get veCostos =>
+      puede(Permisos.productosEditar) || puede(Permisos.valuacionLeer);
+
   bool get veInventario => puedeAlguno(Permisos.puertaInventario);
   bool get veReportes => puedeAlguno(Permisos.puertaReportes);
   bool get vePersonal => puedeAlguno(Permisos.puertaPersonal);
