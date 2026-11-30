@@ -297,7 +297,7 @@ class ProductosTabState extends State<ProductosTab>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: TextField(
             controller: _busquedaController,
             textInputAction: TextInputAction.search,
@@ -308,7 +308,12 @@ class ProductosTabState extends State<ProductosTab>
             inputFormatters: [LengthLimitingTextInputFormatter(200)],
             decoration: InputDecoration(
               hintText: 'Buscar por SKU o nombre',
-              prefixIcon: const Icon(Icons.search),
+              hintStyle: const TextStyle(color: AppColors.textSecondary),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: AppColors.grey,
+              ),
               suffixIcon: _busquedaController.text.isEmpty
                   ? null
                   : IconButton(
@@ -318,10 +323,25 @@ class ProductosTabState extends State<ProductosTab>
                     ),
               filled: true,
               fillColor: AppColors.white,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 13),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
                   color: AppColors.grey.withValues(alpha: 0.3),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: AppColors.grey.withValues(alpha: 0.3),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1.5,
                 ),
               ),
             ),
@@ -332,19 +352,27 @@ class ProductosTabState extends State<ProductosTab>
             },
           ),
         ),
-        _GrupoPastillas<EstadoCatalogo>(
-          rotulo: 'Filtrar por estado',
-          opciones: {for (final e in EstadoCatalogo.values) e: e.etiqueta},
-          elegida: _estado,
-          alElegir: _elegirEstado,
+        // Un solo carrusel horizontal: primero el estado y, tras una linea
+        // divisoria, las existencias. Ocupa un renglon en vez de dos.
+        _CarruselFiltros(
+          grupos: [
+            _GrupoPastillas<EstadoCatalogo>(
+              rotulo: 'Filtrar por estado',
+              opciones: {for (final e in EstadoCatalogo.values) e: e.etiqueta},
+              elegida: _estado,
+              alElegir: _elegirEstado,
+            ),
+            if (puedeVerStock)
+              _GrupoPastillas<FiltroExistencias>(
+                rotulo: 'Filtrar por existencias',
+                opciones: {
+                  for (final f in FiltroExistencias.values) f: f.etiqueta,
+                },
+                elegida: _existencias,
+                alElegir: _elegirExistencias,
+              ),
+          ],
         ),
-        if (puedeVerStock)
-          _GrupoPastillas<FiltroExistencias>(
-            rotulo: 'Filtrar por existencias',
-            opciones: {for (final f in FiltroExistencias.values) f: f.etiqueta},
-            elegida: _existencias,
-            alElegir: _elegirExistencias,
-          ),
         _Resumen(total: _total),
         Expanded(
           child: ListaPaginada<FilaCatalogo>(
@@ -362,8 +390,10 @@ class ProductosTabState extends State<ProductosTab>
             iconoVacio: _busqueda.isEmpty
                 ? Icons.inventory_2_outlined
                 : Icons.search_off,
-            // El boton flotante "+" tapa la ultima fila si no se deja margen.
-            padding: const EdgeInsets.only(bottom: 88),
+            // Cada fila es una tarjeta con su margen: sin lineas entre ellas. El
+            // boton flotante tapa la ultima fila si no se deja margen.
+            separador: false,
+            padding: const EdgeInsets.only(top: 4, bottom: 88),
             onDatosCargados: _alCargarDatos,
             itemBuilder: (contexto, fila) => _FilaProducto(
               fila: fila,
@@ -690,16 +720,52 @@ class DatosCatalogo {
 // Piezas de la interfaz
 // =====================================================================
 
-/// Una fila de pastillas de filtro. Se desliza si no cabe (todas las pastillas
-/// existen siempre: un lector de pantalla las recorre aunque esten fuera de la
-/// vista) y [rotulo] es el nombre del grupo para ese lector ("Filtrar por
-/// estado"). Cada pastilla mide 48 dp de alto para tocarla con el pulgar; la
-/// elegida se distingue por color invertido y negrita, y se anuncia como
-/// seleccionada.
+/// Carrusel horizontal con todos los grupos de filtros en un solo renglon,
+/// separados por una linea fina. Todas las pastillas existen siempre (un
+/// lector de pantalla las recorre aunque esten fuera de la vista).
 ///
 /// El deslizamiento admite tambien el raton: en la web de escritorio, con la
-/// ventana angosta, Flutter solo arrastra con el dedo y la ultima pastilla
-/// ("Bajo el minimo") quedaria fuera de alcance.
+/// ventana angosta, Flutter solo arrastra con el dedo y las ultimas pastillas
+/// quedarian fuera de alcance.
+class _CarruselFiltros extends StatelessWidget {
+  const _CarruselFiltros({required this.grupos});
+
+  final List<Widget> grupos;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 46,
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(
+          context,
+        ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              for (var i = 0; i < grupos.length; i++) ...[
+                if (i > 0)
+                  Container(
+                    width: 1,
+                    height: 22,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    color: AppColors.grey.withValues(alpha: 0.35),
+                  ),
+                grupos[i],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un grupo de pastillas dentro del carrusel. [rotulo] es el nombre del grupo
+/// para el lector de pantalla ("Filtrar por estado"); la elegida se distingue
+/// por color invertido y negrita, y se anuncia como seleccionada.
 class _GrupoPastillas<T> extends StatelessWidget {
   const _GrupoPastillas({
     required this.rotulo,
@@ -715,69 +781,24 @@ class _GrupoPastillas<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final entradas = opciones.entries.toList();
     return Semantics(
       container: true,
       label: rotulo,
-      child: SizedBox(
-        height: 48,
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(
-            context,
-          ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                for (final opcion in opciones.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _Pastilla(
-                      etiqueta: opcion.value,
-                      activa: opcion.key == elegida,
-                      onTap: () => alElegir(opcion.key),
-                    ),
-                  ),
-              ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < entradas.length; i++)
+            Padding(
+              padding: EdgeInsets.only(right: i == entradas.length - 1 ? 0 : 8),
+              child: _PastillaFiltro(
+                etiqueta: entradas[i].value,
+                activa: entradas[i].key == elegida,
+                onTap: () => alElegir(entradas[i].key),
+              ),
             ),
-          ),
-        ),
+        ],
       ),
-    );
-  }
-}
-
-class _Pastilla extends StatelessWidget {
-  const _Pastilla({
-    required this.etiqueta,
-    required this.activa,
-    required this.onTap,
-  });
-
-  final String etiqueta;
-  final bool activa;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(etiqueta),
-      selected: activa,
-      onSelected: (_) => onTap(),
-      showCheckmark: false,
-      labelStyle: TextStyle(
-        fontSize: 13,
-        color: activa ? Colors.white : AppColors.black,
-        fontWeight: activa ? FontWeight.w600 : FontWeight.normal,
-      ),
-      selectedColor: AppColors.primary,
-      backgroundColor: AppColors.white,
-      side: BorderSide(
-        color: activa
-            ? AppColors.primary
-            : AppColors.grey.withValues(alpha: 0.5),
-      ),
-      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
 }
@@ -793,13 +814,13 @@ class _Resumen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cantidad = total;
     return SizedBox(
-      height: 28,
+      height: 34,
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: Alignment.bottomLeft,
         child: cantidad == null
             ? null
             : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
                 // Un lector de pantalla anuncia el nuevo total al filtrar.
                 child: Semantics(
                   liveRegion: true,
@@ -842,7 +863,6 @@ class _FilaProducto extends StatelessWidget {
   Widget build(BuildContext context) {
     final producto = fila.producto;
     final existencias = fila.existencias;
-    final color = producto.activo ? AppColors.primary : AppColors.textSecondary;
 
     final precios = [
       producto.sku,
@@ -854,59 +874,62 @@ class _FilaProducto extends StatelessWidget {
       if (existencias != null) _textoDisponible(existencias),
     ].join(' · ');
 
-    return ListTile(
-      contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-      onTap: onAbrir,
-      isThreeLine: true,
-      titleAlignment: ListTileTitleAlignment.center,
-      leading: CircleAvatar(
-        radius: 20,
-        backgroundColor: color.withValues(alpha: 0.1),
-        child: Icon(Icons.inventory_2_outlined, size: 20, color: color),
-      ),
-      title: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            producto.nombre,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14.5,
-              color: AppColors.black,
-            ),
-          ),
-          if (!producto.activo) const _Insignia('Descontinuado'),
-        ],
-      ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return _TarjetaFila(
+      // Descontinuado: franja gris, ademas de la insignia con texto.
+      franja: producto.activo ? null : AppColors.grey,
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+        onTap: onAbrir,
+        isThreeLine: true,
+        titleAlignment: ListTileTitleAlignment.center,
+        title: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              precios,
+              producto.nombre,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 12.5,
-                color: AppColors.textSecondary,
-                height: 1.4,
+                fontWeight: FontWeight.w600,
+                fontSize: 14.5,
+                color: AppColors.black,
               ),
             ),
-            Text(
-              existencia,
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
-            ),
+            if (!producto.activo) const _Insignia('Descontinuado'),
           ],
         ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                precios,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              Text(
+                existencia,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          size: 22,
+          color: AppColors.grey,
+        ),
       ),
-      trailing: const Icon(Icons.chevron_right, color: AppColors.grey),
     );
   }
 }
@@ -922,11 +945,8 @@ class _Insignia extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.grey.withValues(alpha: 0.2),
+        color: AppColors.grey.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: AppColors.textSecondary.withValues(alpha: 0.5),
-        ),
       ),
       child: Text(
         texto,
@@ -934,6 +954,115 @@ class _Insignia extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w600,
           color: AppColors.black,
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta blanca de cada fila, con el mismo estilo que el resto de la app.
+/// Con [franja] pinta una franja de color en el borde izquierdo (tipo o estado
+/// de la fila, siempre acompanado de texto).
+class _TarjetaFila extends StatelessWidget {
+  const _TarjetaFila({required this.child, this.franja});
+
+  final Widget child;
+  final Color? franja;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(16);
+    final color = franja;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      decoration: BoxDecoration(
+        borderRadius: radio,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: AppColors.white,
+        borderRadius: radio,
+        clipBehavior: Clip.antiAlias,
+        // Stack y no Row + IntrinsicHeight: algunas filas usan LayoutBuilder,
+        // que no admite medidas intrinsecas.
+        child: color == null
+            ? child
+            : Stack(
+                children: [
+                  child,
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 4,
+                    child: ColoredBox(color: color),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Opcion de filtro: blanca con borde fino; la elegida en guinda con texto
+/// blanco. Mismo estilo que los filtros del resto de la app. Se anuncia como
+/// seleccionada al lector de pantalla.
+class _PastillaFiltro extends StatelessWidget {
+  const _PastillaFiltro({
+    required this.etiqueta,
+    required this.activa,
+    required this.onTap,
+  });
+
+  final String etiqueta;
+  final bool activa;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(10);
+    return Semantics(
+      button: true,
+      selected: activa,
+      child: Material(
+        color: activa ? AppColors.primary : AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: radio,
+          side: BorderSide(
+            color: activa
+                ? AppColors.primary
+                : AppColors.grey.withValues(alpha: 0.35),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 34),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              // heightFactor: sin el, el Center se estira a todo el alto que
+              // le dejen y la pastilla deja de ser compacta.
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  etiqueta,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+                    color: activa ? AppColors.white : AppColors.black,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

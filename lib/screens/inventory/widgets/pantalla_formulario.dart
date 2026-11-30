@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/config/app_colors.dart';
 
@@ -78,22 +79,16 @@ class PantallaFormulario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.black,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: Text(
-          titulo,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: Form(
+    // Los formularios que se abren como dialogo de pantalla completa cierran
+    // con una X; los que se apilan como pagina normal, con una flecha.
+    final ruta = ModalRoute.of(context);
+    final esDialogo = ruta is PageRoute && ruta.fullscreenDialog;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Form(
           key: formKey,
           autovalidateMode: AutovalidateMode.onUserInteraction,
           // SingleChildScrollView + Column y no un ListView: el ListView solo
@@ -108,57 +103,206 @@ class PantallaFormulario extends StatelessWidget {
           // todos los textos del formulario en un solo nodo para el lector de
           // pantalla.
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final hijo in hijos)
-                  Semantics(container: true, child: hijo),
-                if (error != null) ...[
-                  const SizedBox(height: 4),
-                  Semantics(
-                    container: true,
-                    child: AvisoError(mensaje: error!),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                Semantics(
-                  container: true,
-                  child: SizedBox(
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      onPressed: enviando ? null : onEnviar,
-                      child: enviando
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
+                _Cabecera(
+                  titulo: titulo,
+                  esDialogo: esDialogo,
+                  onCerrar: () => Navigator.of(context).maybePop(),
+                ),
+                Transform.translate(
+                  offset: const Offset(0, -44),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Tarjeta blanca con los campos de la HU.
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(20, 22, 20, 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.black.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                    blurRadius: 26,
+                                    offset: const Offset(0, 12),
+                                  ),
+                                ],
                               ),
-                            )
-                          : Text(
-                              etiquetaBoton,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final hijo in hijos)
+                                    Semantics(container: true, child: hijo),
+                                ],
                               ),
                             ),
+                            if (error != null) ...[
+                              const SizedBox(height: 16),
+                              Semantics(
+                                container: true,
+                                child: AvisoError(mensaje: error!),
+                              ),
+                            ],
+                            const SizedBox(height: 20),
+                            Semantics(
+                              container: true,
+                              child: SizedBox(
+                                height: 52,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: Colors.white,
+                                    disabledBackgroundColor: AppColors.primary
+                                        .withValues(alpha: 0.4),
+                                    disabledForegroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  onPressed: enviando ? null : onEnviar,
+                                  child: enviando
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : Text(
+                                          etiquetaBoton,
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              height: MediaQuery.paddingOf(context).bottom + 4,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Franja primaria con boton de cerrar o volver, etiqueta y titulo.
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({
+    required this.titulo,
+    required this.esDialogo,
+    required this.onCerrar,
+  });
+
+  final String titulo;
+  final bool esDialogo;
+  final VoidCallback onCerrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final arriba = MediaQuery.paddingOf(context).top;
+
+    return Container(
+      width: double.infinity,
+      color: AppColors.primary,
+      child: Stack(
+        children: [
+          const Positioned(top: -70, right: -70, child: _Anillo(size: 240)),
+          const Positioned(top: -20, right: -20, child: _Anillo(size: 140)),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(28, arriba + 64, 28, 84),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'INVENTARIO',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2.0,
+                        color: AppColors.white.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        titulo,
+                        style: const TextStyle(
+                          fontSize: 28,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.6,
+                          color: AppColors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Boton fijo en la esquina superior izquierda.
+          Positioned(
+            top: arriba + 8,
+            left: 8,
+            child: IconButton(
+              onPressed: onCerrar,
+              icon: Icon(
+                esDialogo ? Icons.close_rounded : Icons.arrow_back_rounded,
+              ),
+              color: AppColors.white,
+              tooltip: esDialogo ? 'Cerrar' : 'Volver',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Anillo blanco muy tenue para la cabecera (mismo detalle que el login).
+class _Anillo extends StatelessWidget {
+  const _Anillo({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.white.withValues(alpha: 0.10),
+            width: 1.5,
           ),
         ),
       ),
@@ -182,17 +326,26 @@ class AvisoError extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.primary.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.22)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.error_outline, size: 18, color: AppColors.primary),
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 18,
+              color: AppColors.primary,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 mensaje,
-                style: const TextStyle(fontSize: 13, color: AppColors.primary),
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ],

@@ -192,6 +192,10 @@ class AlmacenesTabState extends State<AlmacenesTab>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           // Verde oscuro y guinda: el verde y el rojo estandar no llegan al
           // contraste minimo con texto blanco.
           backgroundColor: exito ? Colors.green.shade800 : AppColors.primary,
@@ -387,7 +391,7 @@ class AlmacenesTabState extends State<AlmacenesTab>
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: TextField(
             controller: _busquedaController,
             textInputAction: TextInputAction.search,
@@ -399,7 +403,11 @@ class AlmacenesTabState extends State<AlmacenesTab>
               // El tema de la app pinta la sugerencia en negro, igual que lo
               // escrito: asi se distingue y llega a 5.3:1 sobre el blanco.
               hintStyle: const TextStyle(color: AppColors.textSecondary),
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: AppColors.grey,
+              ),
               suffixIcon: _busquedaController.text.isEmpty
                   ? null
                   : IconButton(
@@ -409,10 +417,25 @@ class AlmacenesTabState extends State<AlmacenesTab>
                     ),
               filled: true,
               fillColor: AppColors.white,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 13),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
                   color: AppColors.grey.withValues(alpha: 0.3),
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: AppColors.grey.withValues(alpha: 0.3),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1.5,
                 ),
               ),
             ),
@@ -424,14 +447,15 @@ class AlmacenesTabState extends State<AlmacenesTab>
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final estado in _Estado.values)
-                  _Pastilla(
+                  _PastillaFiltro(
                     etiqueta: estado.etiqueta,
                     activa: _estado == estado,
                     onTap: () => _elegirEstado(estado),
@@ -462,8 +486,10 @@ class AlmacenesTabState extends State<AlmacenesTab>
             causaDelError: causaDeError,
             mensajeVacio: _mensajeVacio,
             iconoVacio: Icons.warehouse_outlined,
-            // El boton flotante "+" taparia la ultima fila.
-            padding: const EdgeInsets.only(bottom: 88),
+            // Cada fila es una tarjeta con su margen: sin lineas entre ellas. El
+            // boton flotante taparia la ultima fila.
+            separador: false,
+            padding: const EdgeInsets.only(top: 4, bottom: 88),
             itemBuilder: (contexto, almacen) => _FilaAlmacen(
               almacen: almacen,
               // Sin permiso o ya inactivo no hay menu: no existe reactivacion.
@@ -474,38 +500,6 @@ class AlmacenesTabState extends State<AlmacenesTab>
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Pastilla del filtro de estado: 48 dp de alto para tocarla con el pulgar y
-/// el estado seleccionado se anuncia al lector de pantalla.
-class _Pastilla extends StatelessWidget {
-  const _Pastilla({
-    required this.etiqueta,
-    required this.activa,
-    required this.onTap,
-  });
-
-  final String etiqueta;
-  final bool activa;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(etiqueta),
-      selected: activa,
-      onSelected: (_) => onTap(),
-      labelStyle: TextStyle(
-        fontSize: 13,
-        color: activa ? Colors.white : AppColors.black,
-        fontWeight: activa ? FontWeight.w600 : FontWeight.normal,
-      ),
-      selectedColor: AppColors.primary,
-      backgroundColor: AppColors.white,
-      showCheckmark: false,
-      side: BorderSide(color: AppColors.grey.withValues(alpha: 0.4)),
     );
   }
 }
@@ -526,67 +520,67 @@ class _FilaAlmacen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ubicacion = (almacen.ubicacion ?? '').trim();
-    final color = almacen.activo ? AppColors.primary : AppColors.textSecondary;
 
-    return ListTile(
-      contentPadding: EdgeInsets.only(left: 16, right: conMenu ? 4 : 16),
-      leading: CircleAvatar(
-        radius: 21,
-        backgroundColor: color.withValues(alpha: 0.1),
-        child: Icon(Icons.warehouse_outlined, size: 22, color: color),
-      ),
-      title: Text(
-        almacen.nombre,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 14.5,
-          color: almacen.activo ? AppColors.black : AppColors.textSecondary,
-        ),
-      ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 2),
-        child: Text(
-          ubicacion.isEmpty ? 'Sin ubicación' : ubicacion,
+    return _TarjetaFila(
+      // Inactivo: franja gris, ademas de la insignia con texto.
+      franja: almacen.activo ? null : AppColors.grey,
+      child: ListTile(
+        contentPadding: EdgeInsets.fromLTRB(16, 6, conMenu ? 4 : 16, 6),
+        title: Text(
+          almacen.nombre,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 12.5,
-            color: AppColors.textSecondary,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14.5,
+            color: almacen.activo ? AppColors.black : AppColors.textSecondary,
           ),
         ),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _Insignia(activo: almacen.activo, etiqueta: almacen.etiquetaEstado),
-          if (conMenu)
-            PopupMenuButton<String>(
-              tooltip: 'Acciones de ${almacen.nombre}',
-              enabled: menuHabilitado,
-              icon: const Icon(Icons.more_vert),
-              onSelected: (_) => onDarDeBaja(),
-              itemBuilder: (_) => const [
-                PopupMenuItem<String>(
-                  value: 'baja',
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.remove_circle_outline,
-                        size: 20,
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            ubicacion.isEmpty ? 'Sin ubicación' : ubicacion,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Insignia(activo: almacen.activo, etiqueta: almacen.etiquetaEstado),
+            if (conMenu)
+              PopupMenuButton<String>(
+                tooltip: 'Acciones de ${almacen.nombre}',
+                enabled: menuHabilitado,
+                icon: const Icon(Icons.more_vert, color: AppColors.grey),
+                color: AppColors.white,
+                surfaceTintColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                onSelected: (_) => onDarDeBaja(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem<String>(
+                    value: 'baja',
+                    // Con la letra al maximo el texto baja de renglon en lugar de
+                    // salirse del menu.
+                    child: Text(
+                      'Dar de baja',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.primaryLight,
                       ),
-                      SizedBox(width: 12),
-                      // Con la letra al maximo el texto baja de renglon en
-                      // lugar de salirse del menu.
-                      Flexible(child: Text('Dar de baja')),
-                    ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-        ],
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -668,6 +662,115 @@ class _FilaExistencia extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tarjeta blanca de cada fila, con el mismo estilo que el resto de la app.
+/// Con [franja] pinta una franja de color en el borde izquierdo (tipo o estado
+/// de la fila, siempre acompanado de texto).
+class _TarjetaFila extends StatelessWidget {
+  const _TarjetaFila({required this.child, this.franja});
+
+  final Widget child;
+  final Color? franja;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(16);
+    final color = franja;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      decoration: BoxDecoration(
+        borderRadius: radio,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: AppColors.white,
+        borderRadius: radio,
+        clipBehavior: Clip.antiAlias,
+        // Stack y no Row + IntrinsicHeight: algunas filas usan LayoutBuilder,
+        // que no admite medidas intrinsecas.
+        child: color == null
+            ? child
+            : Stack(
+                children: [
+                  child,
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 4,
+                    child: ColoredBox(color: color),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Opcion de filtro: blanca con borde fino; la elegida en guinda con texto
+/// blanco. Mismo estilo que los filtros del resto de la app. Se anuncia como
+/// seleccionada al lector de pantalla.
+class _PastillaFiltro extends StatelessWidget {
+  const _PastillaFiltro({
+    required this.etiqueta,
+    required this.activa,
+    required this.onTap,
+  });
+
+  final String etiqueta;
+  final bool activa;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(10);
+    return Semantics(
+      button: true,
+      selected: activa,
+      child: Material(
+        color: activa ? AppColors.primary : AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: radio,
+          side: BorderSide(
+            color: activa
+                ? AppColors.primary
+                : AppColors.grey.withValues(alpha: 0.35),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 34),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              // heightFactor: sin el, el Center se estira a todo el alto que
+              // le dejen y la pastilla deja de ser compacta.
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  etiqueta,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+                    color: activa ? AppColors.white : AppColors.black,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

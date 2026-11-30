@@ -409,6 +409,10 @@ class KardexTabState extends State<KardexTab>
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             backgroundColor: fondo,
             content: Text(
               texto,
@@ -488,10 +492,10 @@ class KardexTabState extends State<KardexTab>
   Widget _botonExportar() {
     if (_exportando) {
       return const Padding(
-        padding: EdgeInsets.all(12),
+        padding: EdgeInsets.symmetric(horizontal: 40, vertical: 10),
         child: SizedBox(
-          width: 24,
-          height: 24,
+          width: 20,
+          height: 20,
           child: CircularProgressIndicator(
             strokeWidth: 2.5,
             color: AppColors.primary,
@@ -500,10 +504,23 @@ class KardexTabState extends State<KardexTab>
         ),
       );
     }
-    return IconButton(
-      tooltip: 'Exportar a CSV',
-      onPressed: _exportar,
-      icon: const Icon(Icons.file_download_outlined, color: AppColors.primary),
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, right: 12),
+      child: OutlinedButton(
+        onPressed: _exportar,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          backgroundColor: AppColors.white,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          side: BorderSide(color: AppColors.grey.withValues(alpha: 0.35)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        child: const Text('Exportar CSV'),
+      ),
     );
   }
 
@@ -529,14 +546,17 @@ class KardexTabState extends State<KardexTab>
             ),
           ),
           if (_hayFiltros)
-            TextButton.icon(
+            TextButton(
               onPressed: _limpiarFiltros,
-              icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
-              label: const Text('Limpiar filtros'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.primary,
                 minimumSize: const Size(48, 44),
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              child: const Text('Limpiar filtros'),
             ),
           _botonExportar(),
         ],
@@ -626,8 +646,10 @@ class KardexTabState extends State<KardexTab>
                 ? 'Sin movimientos con estos filtros'
                 : 'Aún no hay movimientos registrados',
             iconoVacio: Icons.receipt_long_outlined,
-            // El boton flotante "+" tapa la ultima fila sin este margen.
-            padding: const EdgeInsets.only(bottom: 88),
+            // Cada movimiento es una tarjeta con su margen: sin lineas entre
+            // ellas. El boton flotante tapa la ultima fila sin este margen.
+            separador: false,
+            padding: const EdgeInsets.only(top: 4, bottom: 88),
             onDatosCargados: _alCargarFilas,
             itemBuilder: (contexto, fila) => _FilaKardex(
               fila: fila,
@@ -709,6 +731,8 @@ class _Franja extends StatelessWidget {
     this.onAccion,
   });
 
+  /// Se conserva por compatibilidad; el aviso ya no dibuja icono (lo
+  /// distingue la barra de color).
   final IconData icono;
   final Color color;
   final String texto;
@@ -724,15 +748,15 @@ class _Franja extends StatelessWidget {
       child: Semantics(
         liveRegion: true,
         container: true,
-        child: Material(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(10),
+        child: Container(
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.07),
+            border: Border(left: BorderSide(color: color, width: 3)),
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
             child: Row(
               children: [
-                Icon(icono, size: 20, color: color),
-                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     texto,
@@ -825,120 +849,114 @@ class _FilaKardex extends StatelessWidget {
       ?origen,
     ].join('. ');
 
-    return Semantics(
-      container: true,
-      label: descripcion,
-      child: ExcludeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: LayoutBuilder(
-            builder: (contexto, restriccion) => Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: color.withValues(alpha: 0.12),
-                  child: Icon(
-                    entrada ? Icons.arrow_downward : Icons.arrow_upward,
-                    size: 20,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fila.producto,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14.5,
-                          color: AppColors.black,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${fila.sku} · ${fila.almacen}',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      Text(
-                        '$tipo · $fecha',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      if (costo != null || origen != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Wrap(
-                            spacing: 12,
-                            runSpacing: 2,
-                            children: [
-                              if (costo != null)
-                                Text(
-                                  costo,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              if (origen != null)
-                                Text(
-                                  origen,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // El tope evita que unas cifras muy largas le quiten todo el
-                // espacio al nombre del producto; si no caben, la cifra se
-                // reduce en lugar de cortarse o desbordar.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: restriccion.maxWidth * 0.42,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      _CifraAjustada(
-                        texto: cantidad,
-                        estilo: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: color,
-                        ),
-                      ),
-                      if (mostrarSaldo)
-                        _CifraAjustada(
-                          texto: saldoTexto,
-                          estilo: TextStyle(
-                            fontSize: 12.5,
+    return _TarjetaFila(
+      // Verde: entrada; rojo: salida (la cifra lleva ademas su signo).
+      franja: color,
+      child: Semantics(
+        container: true,
+        label: descripcion,
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
+            child: LayoutBuilder(
+              builder: (contexto, restriccion) => Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          fila.producto,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: saldoDec == null
-                                ? AppColors.textSecondary
-                                : saldoDec.esNegativo
-                                ? AppColors.primary
-                                : AppColors.black,
+                            fontSize: 14.5,
+                            color: AppColors.black,
                           ),
                         ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          '${fila.sku} · ${fila.almacen}',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          '$tipo · $fecha',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        if (costo != null || origen != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Wrap(
+                              spacing: 12,
+                              runSpacing: 2,
+                              children: [
+                                if (costo != null)
+                                  Text(
+                                    costo,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                if (origen != null)
+                                  Text(
+                                    origen,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  // El tope evita que unas cifras muy largas le quiten todo el
+                  // espacio al nombre del producto; si no caben, la cifra se
+                  // reduce en lugar de cortarse o desbordar.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: restriccion.maxWidth * 0.42,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        _CifraAjustada(
+                          texto: cantidad,
+                          estilo: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: color,
+                          ),
+                        ),
+                        if (mostrarSaldo)
+                          _CifraAjustada(
+                            texto: saldoTexto,
+                            estilo: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: saldoDec == null
+                                  ? AppColors.textSecondary
+                                  : saldoDec.esNegativo
+                                  ? AppColors.primary
+                                  : AppColors.black,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -991,10 +1009,20 @@ class _HojaTipos extends StatelessWidget {
   Widget _opcion(BuildContext context, String etiqueta, String? tipo) {
     final elegido = tipo == actual;
     return ListTile(
-      title: Text(etiqueta),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+      title: Text(
+        etiqueta,
+        style: TextStyle(
+          fontSize: 14.5,
+          fontWeight: elegido ? FontWeight.w700 : FontWeight.w500,
+          color: elegido ? AppColors.primary : AppColors.black,
+        ),
+      ),
       selected: elegido,
       selectedColor: AppColors.primary,
-      trailing: elegido ? const Icon(Icons.check) : null,
+      trailing: elegido
+          ? const Icon(Icons.check_rounded, size: 20, color: AppColors.primary)
+          : null,
       onTap: () => Navigator.of(context).pop(_EleccionTipo(tipo)),
     );
   }
@@ -1008,25 +1036,47 @@ class _HojaTipos extends StatelessWidget {
       child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.grey.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(top: 12, bottom: 18),
+                decoration: BoxDecoration(
+                  color: AppColors.grey.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-            const Text(
-              'Tipo de movimiento',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: AppColors.black,
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'KARDEX',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.6,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'Tipo de movimiento',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: AppColors.black,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -1040,6 +1090,56 @@ class _HojaTipos extends StatelessWidget {
             const SizedBox(height: 8),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta blanca de cada fila, con el mismo estilo que el resto de la app.
+/// Con [franja] pinta una franja de color en el borde izquierdo (tipo o estado
+/// de la fila, siempre acompanado de texto).
+class _TarjetaFila extends StatelessWidget {
+  const _TarjetaFila({required this.child, this.franja});
+
+  final Widget child;
+  final Color? franja;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(16);
+    final color = franja;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      decoration: BoxDecoration(
+        borderRadius: radio,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: AppColors.white,
+        borderRadius: radio,
+        clipBehavior: Clip.antiAlias,
+        // Stack y no Row + IntrinsicHeight: algunas filas usan LayoutBuilder,
+        // que no admite medidas intrinsecas.
+        child: color == null
+            ? child
+            : Stack(
+                children: [
+                  child,
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 4,
+                    child: ColoredBox(color: color),
+                  ),
+                ],
+              ),
       ),
     );
   }

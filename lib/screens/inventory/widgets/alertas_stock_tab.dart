@@ -326,6 +326,10 @@ class AlertasStockTabState extends State<AlertasStockTab>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           backgroundColor: fondo,
           duration: Duration(seconds: segundos),
           content: contenido,
@@ -444,51 +448,41 @@ class AlertasStockTabState extends State<AlertasStockTab>
 
   Widget _filtros() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 for (final f in _FiltroAlertas.values)
-                  ChoiceChip(
-                    label: Text(f.etiqueta),
-                    // Con el boton de actualizar al lado, que las tres
-                    // pastillas quepan en una sola fila de 360 dp de ancho.
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    selected: _filtro == f,
-                    onSelected: (_) => _elegirFiltro(f),
-                    showCheckmark: false,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: AppColors.white,
-                    side: BorderSide(
-                      color: AppColors.grey.withValues(alpha: 0.4),
-                    ),
-                    labelStyle: TextStyle(
-                      fontSize: 13,
-                      fontWeight: _filtro == f
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      color: _filtro == f ? Colors.white : AppColors.black,
-                    ),
+                  _PastillaFiltro(
+                    etiqueta: f.etiqueta,
+                    activa: _filtro == f,
+                    onTap: () => _elegirFiltro(f),
                   ),
               ],
             ),
           ),
           // Deslizar para actualizar no se puede hacer con el raton ni con un
           // lector de pantalla: el boton cubre esos casos.
-          IconButton(
-            tooltip: 'Actualizar alertas',
-            icon: const Icon(Icons.refresh),
-            style: IconButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              minimumSize: const Size(44, 44),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          Tooltip(
+            message: 'Actualizar alertas',
+            child: TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                minimumSize: const Size(44, 40),
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              // Con una carga o un envio en curso no hay nada que actualizar.
+              onPressed: _cargando || _marcando ? null : () => _cargar(),
+              child: const Text('Actualizar'),
             ),
-            // Con una carga o un envio en curso no hay nada que actualizar.
-            onPressed: _cargando || _marcando ? null : () => _cargar(),
           ),
         ],
       ),
@@ -770,10 +764,9 @@ class _TarjetaGrupo extends StatelessWidget {
 
     return Material(
       color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: AppColors.grey.withValues(alpha: 0.3)),
-      ),
+      elevation: 2,
+      shadowColor: AppColors.black.withValues(alpha: 0.25),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -879,9 +872,26 @@ class _TarjetaGrupo extends StatelessWidget {
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                   onPressed: bloqueado ? null : onMarcar,
-                  icon: ocupado
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    side: BorderSide(
+                      color: bloqueado
+                          ? AppColors.grey.withValues(alpha: 0.5)
+                          : AppColors.primary.withValues(alpha: 0.45),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: ocupado
                       ? const SizedBox(
                           width: 18,
                           height: 18,
@@ -890,17 +900,7 @@ class _TarjetaGrupo extends StatelessWidget {
                             color: AppColors.primary,
                           ),
                         )
-                      : const Icon(Icons.done_all, size: 18),
-                  label: const Text('Marcar como notificada'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    minimumSize: const Size(0, 44),
-                    side: BorderSide(
-                      color: bloqueado
-                          ? AppColors.grey.withValues(alpha: 0.5)
-                          : AppColors.primary.withValues(alpha: 0.6),
-                    ),
-                  ),
+                      : const Text('Marcar como notificada'),
                 ),
               ),
             ],
@@ -937,26 +937,15 @@ class _LineaIcono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: Icon(icono, size: 17, color: color),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            texto,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.25,
-              fontWeight: negrita ? FontWeight.w700 : FontWeight.w500,
-              color: color,
-            ),
-          ),
-        ),
-      ],
+    // Sin icono: el estado se lee por su texto y su color.
+    return Text(
+      texto,
+      style: TextStyle(
+        fontSize: 13,
+        height: 1.3,
+        fontWeight: negrita ? FontWeight.w700 : FontWeight.w500,
+        color: color,
+      ),
     );
   }
 }
@@ -977,25 +966,19 @@ class _Insignia extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icono, size: 14, color: color),
-            const SizedBox(width: 4),
-            Text(
-              texto,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Text(
+          texto.toUpperCase(),
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+            color: color,
+          ),
         ),
       ),
     );
@@ -1018,16 +1001,16 @@ class _Nota extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 2, 0, 2),
+      // Barra de color en lugar de icono.
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: color, width: 3)),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icono, size: 18, color: color),
-          ),
-          const SizedBox(width: 8),
           Expanded(
             child: Text(
               texto,
@@ -1041,7 +1024,10 @@ class _Nota extends StatelessWidget {
           if (onReintentar != null)
             TextButton(
               onPressed: onReintentar,
-              style: TextButton.styleFrom(minimumSize: const Size(48, 40)),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                minimumSize: const Size(48, 40),
+              ),
               child: const Text('Reintentar'),
             ),
         ],
@@ -1076,7 +1062,15 @@ class _EstadoMensaje extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icono, size: 48, color: AppColors.textSecondary),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.grey.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icono, size: 28, color: AppColors.textSecondary),
+            ),
             const SizedBox(height: 16),
             Text(
               titulo,
@@ -1093,14 +1087,20 @@ class _EstadoMensaje extends StatelessWidget {
             ],
             if (onReintentar != null) ...[
               const SizedBox(height: 16),
-              OutlinedButton.icon(
+              OutlinedButton(
                 onPressed: onReintentar,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Reintentar'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
+                  backgroundColor: AppColors.white,
                   minimumSize: const Size(0, 44),
+                  side: BorderSide(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
+                child: const Text('Reintentar'),
               ),
             ],
           ],
@@ -1296,3 +1296,62 @@ Map<String, Decimal> _indexarExistencias(List<StockDisponible> filas) {
 
 /// Primeros 8 caracteres de un id, para cuando no se pudo resolver el nombre.
 String _idCorto(String id) => id.length <= 8 ? id : id.substring(0, 8);
+
+/// Opcion de filtro: blanca con borde fino; la elegida en guinda con texto
+/// blanco. Mismo estilo que los filtros del resto de la app. Se anuncia como
+/// seleccionada al lector de pantalla.
+class _PastillaFiltro extends StatelessWidget {
+  const _PastillaFiltro({
+    required this.etiqueta,
+    required this.activa,
+    required this.onTap,
+  });
+
+  final String etiqueta;
+  final bool activa;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(10);
+    return Semantics(
+      button: true,
+      selected: activa,
+      child: Material(
+        color: activa ? AppColors.primary : AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: radio,
+          side: BorderSide(
+            color: activa
+                ? AppColors.primary
+                : AppColors.grey.withValues(alpha: 0.35),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 34),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              // heightFactor: sin el, el Center se estira a todo el alto que
+              // le dejen y la pastilla deja de ser compacta.
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  etiqueta,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+                    color: activa ? AppColors.white : AppColors.black,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -117,6 +117,7 @@ class _TarjetaExistenciaState extends State<TarjetaExistencia> {
     }
 
     final Widget contenido;
+    var saldoNegativo = false;
     if (_cargando) {
       contenido = const Row(
         children: [
@@ -133,7 +134,7 @@ class _TarjetaExistenciaState extends State<TarjetaExistencia> {
           Expanded(
             child: Text(
               'Consultando existencia…',
-              style: TextStyle(fontSize: 13),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
           ),
         ],
@@ -147,39 +148,81 @@ class _TarjetaExistenciaState extends State<TarjetaExistencia> {
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
           ),
-          TextButton(onPressed: _cargar, child: const Text('Reintentar')),
+          TextButton(
+            onPressed: _cargar,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              textStyle: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            child: const Text('Reintentar'),
+          ),
         ],
       );
+    } else if (_fila == null) {
+      contenido = const Text(
+        'Sin existencias: este producto nunca ha tenido movimientos en este '
+        'almacén.',
+        style: TextStyle(
+          fontSize: 13.5,
+          height: 1.4,
+          fontWeight: FontWeight.w500,
+          color: AppColors.black,
+        ),
+      );
     } else {
-      final fisico = _fila?.cantidadDec ?? Decimal.cero;
+      final fisico = _fila!.cantidadDec;
       final saldo = widget.cambio == null ? null : fisico + widget.cambio!;
+      saldoNegativo = saldo?.esNegativo ?? false;
       contenido = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            _fila == null
-                ? 'Sin existencias: este producto nunca ha tenido movimientos '
-                      'en este almacén.'
-                : 'Físico ${Formato.cantidad(_fila!.cantidad)} · '
-                      'Disponible ${Formato.cantidad(_fila!.disponible)}',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.black,
-            ),
+          // Wrap: con letra grande las cifras bajan de linea en vez de cortarse.
+          Wrap(
+            spacing: 28,
+            runSpacing: 10,
+            children: [
+              _Cifra(
+                valor: Formato.cantidad(_fila!.cantidad),
+                etiqueta: 'FÍSICO',
+              ),
+              _Cifra(
+                valor: Formato.cantidad(_fila!.disponible),
+                etiqueta: 'DISPONIBLE',
+              ),
+            ],
           ),
           if (saldo != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Saldo resultante: ${Formato.cantidad(saldo.toString())}',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: saldo.esNegativo
-                    ? AppColors.primary
-                    : AppColors.textSecondary,
-              ),
+            const SizedBox(height: 12),
+            Divider(height: 1, color: AppColors.grey.withValues(alpha: 0.18)),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Saldo resultante',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                Text(
+                  Formato.cantidad(saldo.toString()),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: saldoNegativo ? AppColors.primary : AppColors.black,
+                  ),
+                ),
+              ],
             ),
+            if (saldoNegativo) ...[
+              const SizedBox(height: 4),
+              const Text(
+                'La operación dejaría la existencia en negativo.',
+                style: TextStyle(fontSize: 12, color: AppColors.primary),
+              ),
+            ],
           ],
         ],
       );
@@ -188,27 +231,89 @@ class _TarjetaExistenciaState extends State<TarjetaExistencia> {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 18),
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        // 0.06 y no 0.1: con el tinte mas fuerte el texto secundario sobre este
-        // fondo queda justo por debajo de 4.5:1.
-        color: AppColors.grey.withValues(alpha: 0.06),
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: saldoNegativo
+              ? AppColors.primary.withValues(alpha: 0.35)
+              : AppColors.grey.withValues(alpha: 0.22),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.titulo,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Franja: guinda si el saldo quedaria negativo; gris en otro caso.
+            Container(
+              width: 3,
+              color: saldoNegativo
+                  ? AppColors.primary
+                  : AppColors.grey.withValues(alpha: 0.45),
             ),
-          ),
-          const SizedBox(height: 4),
-          contenido,
-        ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.titulo.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    contenido,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Cantidad grande con su etiqueta debajo.
+class _Cifra extends StatelessWidget {
+  const _Cifra({required this.valor, required this.etiqueta});
+
+  final String valor;
+  final String etiqueta;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          valor,
+          style: const TextStyle(
+            fontSize: 20,
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+            color: AppColors.black,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          etiqueta,
+          style: const TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }

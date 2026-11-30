@@ -94,24 +94,47 @@ class _MarcoHoja extends StatelessWidget {
         child: SizedBox(
           height: alto,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppColors.grey.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(top: 12, bottom: 18),
+                  decoration: BoxDecoration(
+                    color: AppColors.grey.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-              Text(
-                titulo,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.black,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'INVENTARIO',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.6,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      titulo,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                        color: AppColors.black,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(height: 4),
               ...children,
             ],
           ),
@@ -121,17 +144,27 @@ class _MarcoHoja extends StatelessWidget {
   }
 }
 
-InputDecoration _decoracionBusqueda(String hint) => InputDecoration(
-  hintText: hint,
-  prefixIcon: const Icon(Icons.search),
-  filled: true,
-  fillColor: AppColors.background,
-  isDense: true,
-  border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide.none,
-  ),
-);
+InputDecoration _decoracionBusqueda(String hint) {
+  OutlineInputBorder borde(Color color, [double ancho = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: color, width: ancho),
+      );
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+    // La lupa se conserva: dice de un vistazo que el campo busca.
+    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+    prefixIconColor: AppColors.grey,
+    filled: true,
+    fillColor: AppColors.white,
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(vertical: 13),
+    border: borde(AppColors.grey.withValues(alpha: 0.30)),
+    enabledBorder: borde(AppColors.grey.withValues(alpha: 0.30)),
+    focusedBorder: borde(AppColors.primary, 1.5),
+  );
+}
 
 class _HojaProductos extends StatefulWidget {
   const _HojaProductos({required this.soloActivos});
@@ -171,7 +204,7 @@ class _HojaProductosState extends State<_HojaProductos> {
       titulo: 'Elegir producto',
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
           child: TextField(
             controller: _busquedaController,
             autofocus: true,
@@ -203,17 +236,10 @@ class _HojaProductosState extends State<_HojaProductos> {
                       : 'No hay productos')
                 : 'Sin resultados para "$_busqueda"',
             iconoVacio: Icons.search_off,
-            itemBuilder: (contexto, producto) => ListTile(
-              title: Text(
-                producto.nombre,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-              ),
-              subtitle: Text(
-                producto.activo
-                    ? producto.sku
-                    : '${producto.sku} · Descontinuado',
-              ),
-              trailing: const Icon(Icons.chevron_right),
+            itemBuilder: (contexto, producto) => _FilaOpcion(
+              titulo: producto.nombre,
+              detalle: producto.sku,
+              aviso: producto.activo ? null : 'Descontinuado',
               onTap: () => Navigator.of(contexto).pop(producto),
             ),
           ),
@@ -309,7 +335,7 @@ class _HojaAlmacenesState extends State<_HojaAlmacenes> {
       children: [
         if (todos.length > 8)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
             child: TextField(
               decoration: _decoracionBusqueda('Buscar almacén'),
               onChanged: (v) => setState(() => _filtro = v.trim()),
@@ -334,10 +360,18 @@ class _HojaAlmacenesState extends State<_HojaAlmacenes> {
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
+              OutlinedButton(
                 onPressed: _cargar,
-                icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Reintentar'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: BorderSide(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text('Reintentar'),
               ),
             ],
           ),
@@ -363,27 +397,87 @@ class _HojaAlmacenesState extends State<_HojaAlmacenes> {
       );
     }
     return ListView.separated(
+      padding: const EdgeInsets.only(top: 4, bottom: 12),
       itemCount: visibles.length,
-      separatorBuilder: (_, _) =>
-          const Divider(height: 1, indent: 16, endIndent: 16),
+      separatorBuilder: (_, _) => Divider(
+        height: 1,
+        indent: 22,
+        endIndent: 22,
+        color: AppColors.grey.withValues(alpha: 0.15),
+      ),
       itemBuilder: (contexto, indice) {
         final almacen = visibles[indice];
-        return ListTile(
-          leading: const Icon(
-            Icons.warehouse_outlined,
-            color: AppColors.primary,
-          ),
-          title: Text(almacen.nombre),
-          subtitle: Text(
-            [
-              if (almacen.ubicacion != null && almacen.ubicacion!.isNotEmpty)
-                almacen.ubicacion!,
-              if (!almacen.activo) 'Inactivo',
-            ].join(' · '),
-          ),
+        final ubicacion = almacen.ubicacion ?? '';
+        return _FilaOpcion(
+          titulo: almacen.nombre,
+          detalle: ubicacion.isEmpty ? null : ubicacion,
+          aviso: almacen.activo ? null : 'Inactivo',
           onTap: () => Navigator.of(contexto).pop(almacen),
         );
       },
+    );
+  }
+}
+
+/// Fila de las hojas de seleccion: nombre, detalle en gris y, si aplica, un
+/// aviso (descontinuado, inactivo) en color de advertencia. Sin iconos.
+class _FilaOpcion extends StatelessWidget {
+  const _FilaOpcion({
+    required this.titulo,
+    required this.onTap,
+    this.detalle,
+    this.aviso,
+  });
+
+  final String titulo;
+  final String? detalle;
+  final String? aviso;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              titulo,
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.black,
+              ),
+            ),
+            if (detalle != null || aviso != null) ...[
+              const SizedBox(height: 2),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    if (detalle != null) TextSpan(text: detalle),
+                    if (detalle != null && aviso != null)
+                      const TextSpan(text: '  ·  '),
+                    if (aviso != null)
+                      TextSpan(
+                        text: aviso,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.warning,
+                        ),
+                      ),
+                  ],
+                ),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -402,6 +496,7 @@ class CampoSeleccion extends StatelessWidget {
     this.resaltado = false,
   });
 
+  /// Se conserva por compatibilidad con los formularios; ya no se dibuja.
   final IconData icono;
 
   /// Texto cuando aun no se ha elegido nada ("Elegir producto").
@@ -447,8 +542,6 @@ class CampoSeleccion extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(icono, color: AppColors.primary, size: 22),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,7 +569,12 @@ class CampoSeleccion extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.grey),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: AppColors.grey,
+                ),
               ],
             ),
           ),
@@ -497,13 +595,13 @@ class CampoSeleccion extends StatelessWidget {
             child: Text(
               etiqueta!,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.black,
+                color: AppColors.textSecondary,
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           campo,
         ],
       ),

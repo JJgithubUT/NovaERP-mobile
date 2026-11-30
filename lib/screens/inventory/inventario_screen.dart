@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/auth/permisos.dart';
@@ -91,6 +92,8 @@ class _InventarioScreenState extends State<InventarioScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         // Verde oscuro: el blanco sobre el verde de la paleta (4CAF50) da 2.8:1.
         backgroundColor: Colors.green.shade800,
         content: Text(mensaje, style: const TextStyle(color: Colors.white)),
@@ -112,7 +115,6 @@ class _InventarioScreenState extends State<InventarioScreen> {
     return [
       if (_puedeOperar(auth, Permisos.movimientosCrear))
         _Accion(
-          icono: Icons.swap_vert,
           titulo: 'Entrada o salida',
           detalle: 'Registrar un movimiento manual',
           alPulsar: () async {
@@ -124,7 +126,6 @@ class _InventarioScreenState extends State<InventarioScreen> {
         ),
       if (_puedeOperar(auth, Permisos.ajustesCrear))
         _Accion(
-          icono: Icons.tune,
           titulo: 'Ajuste',
           detalle: 'Conteo físico o merma',
           alPulsar: () async {
@@ -136,7 +137,6 @@ class _InventarioScreenState extends State<InventarioScreen> {
         ),
       if (_puedeOperar(auth, Permisos.transferenciasCrear))
         _Accion(
-          icono: Icons.compare_arrows,
           titulo: 'Transferencia',
           detalle: 'Traslado entre almacenes',
           alPulsar: () async {
@@ -149,7 +149,6 @@ class _InventarioScreenState extends State<InventarioScreen> {
       if (auth.puede(Permisos.productosCrear) &&
           auth.puede(Permisos.productosLeer))
         _Accion(
-          icono: Icons.add_box_outlined,
           titulo: 'Nuevo producto',
           detalle: 'Alta en el catálogo',
           alPulsar: () async {
@@ -162,7 +161,6 @@ class _InventarioScreenState extends State<InventarioScreen> {
       if (auth.puede(Permisos.almacenesCrear) &&
           auth.puede(Permisos.almacenesLeer))
         _Accion(
-          icono: Icons.warehouse_outlined,
           titulo: 'Nuevo almacén',
           detalle: 'Alta de una ubicación de stock',
           alPulsar: () async {
@@ -191,53 +189,65 @@ class _InventarioScreenState extends State<InventarioScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (contexto) => Material(
-        // `Material` y no un `Container` con color: los ListTile pintan su
-        // fondo y el efecto al pulsar sobre el Material mas cercano.
+        // `Material` y no un `Container` con color: las filas pintan su efecto
+        // al pulsar sobre el Material mas cercano.
         color: AppColors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.grey.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.grey.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-                for (final accion in acciones)
-                  ListTile(
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        accion.icono,
-                        color: AppColors.primary,
-                        size: 22,
-                      ),
-                    ),
-                    title: Text(
-                      accion.titulo,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      accion.detalle,
-                      style: const TextStyle(fontSize: 12.5),
-                    ),
-                    onTap: () {
-                      Navigator.of(contexto).pop();
-                      accion.alPulsar();
-                    },
+                const SizedBox(height: 20),
+                const Text(
+                  'INVENTARIO',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.6,
+                    color: AppColors.grey,
                   ),
-                const SizedBox(height: 12),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Registrar',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: AppColors.black,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Divider(
+                  height: 1,
+                  color: AppColors.grey.withValues(alpha: 0.15),
+                ),
+                const SizedBox(height: 14),
+                for (final accion in acciones)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _OpcionAccion(
+                      accion: accion,
+                      onTap: () {
+                        Navigator.of(contexto).pop();
+                        accion.alPulsar();
+                      },
+                    ),
+                  ),
               ],
             ),
           ),
@@ -252,31 +262,15 @@ class _InventarioScreenState extends State<InventarioScreen> {
 
     final pestanas = <_Pestana>[
       if (auth.puede(Permisos.stockLeer))
-        _Pestana('Stock', Icons.inventory_outlined, StockTab(key: _stockKey)),
+        _Pestana('Stock', StockTab(key: _stockKey)),
       if (auth.puede(Permisos.productosLeer))
-        _Pestana(
-          'Productos',
-          Icons.qr_code_2_outlined,
-          ProductosTab(key: _productosKey),
-        ),
+        _Pestana('Productos', ProductosTab(key: _productosKey)),
       if (auth.puede(Permisos.almacenesLeer))
-        _Pestana(
-          'Almacenes',
-          Icons.warehouse_outlined,
-          AlmacenesTab(key: _almacenesKey),
-        ),
+        _Pestana('Almacenes', AlmacenesTab(key: _almacenesKey)),
       if (auth.puede(Permisos.kardexLeer))
-        _Pestana(
-          'Kardex',
-          Icons.receipt_long_outlined,
-          KardexTab(key: _kardexKey),
-        ),
+        _Pestana('Kardex', KardexTab(key: _kardexKey)),
       if (auth.puede(Permisos.alertasLeer))
-        _Pestana(
-          'Alertas',
-          Icons.notifications_none,
-          AlertasStockTab(key: _alertasKey),
-        ),
+        _Pestana('Alertas', AlertasStockTab(key: _alertasKey)),
     ];
 
     final acciones = _acciones(auth);
@@ -284,17 +278,45 @@ class _InventarioScreenState extends State<InventarioScreen> {
     // La puerta del modulo se puede abrir por un permiso sin pestana propia
     // (por ejemplo solo movimientos:leer).
     if (pestanas.isEmpty) {
-      return Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: _barra(null),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(32),
-            child: Text(
-              'Su rol no tiene permisos de consulta de inventario.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: Column(
+            children: [
+              const _Cabecera(pestanas: null),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.black.withValues(alpha: 0.06),
+                            blurRadius: 24,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: const Text(
+                        'Su rol no tiene permisos de consulta de inventario.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.4,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -302,81 +324,267 @@ class _InventarioScreenState extends State<InventarioScreen> {
 
     return DefaultTabController(
       length: pestanas.length,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: _barra(pestanas),
-        body: TabBarView(children: [for (final p in pestanas) p.contenido]),
-        floatingActionButton: acciones.isEmpty
-            ? null
-            : FloatingActionButton(
-                // Etiqueta propia: Home guarda todas sus secciones en un
-                // IndexedStack y dos botones flotantes con la etiqueta por
-                // omision repiten el Hero ("multiple heroes share the same
-                // tag") cada vez que se abre una pantalla.
-                heroTag: 'inventario-registrar',
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                tooltip: 'Registrar',
-                onPressed: () => _menuAcciones(acciones),
-                child: const Icon(Icons.add),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: Column(
+            children: [
+              _Cabecera(pestanas: pestanas),
+              Expanded(
+                child: TabBarView(
+                  children: [for (final p in pestanas) p.contenido],
+                ),
               ),
+            ],
+          ),
+          floatingActionButton: acciones.isEmpty
+              ? null
+              : FloatingActionButton.extended(
+                  // Etiqueta propia: Home guarda todas sus secciones en un
+                  // IndexedStack y dos botones flotantes con la etiqueta por
+                  // omision repiten el Hero ("multiple heroes share the same
+                  // tag") cada vez que se abre una pantalla.
+                  heroTag: 'inventario-registrar',
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 3,
+                  highlightElevation: 5,
+                  extendedPadding: const EdgeInsets.symmetric(horizontal: 22),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  tooltip: 'Registrar',
+                  onPressed: () => _menuAcciones(acciones),
+                  label: const Text(
+                    'Registrar',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                ),
+        ),
       ),
     );
   }
+}
 
-  PreferredSizeWidget _barra(List<_Pestana>? pestanas) {
-    return AppBar(
-      elevation: 0,
-      backgroundColor: AppColors.black,
-      title: const Text(
-        'Inventario',
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-        ),
-      ),
-      bottom: pestanas == null || pestanas.length < 2
-          ? null
-          : TabBar(
-              isScrollable: pestanas.length > 3,
-              tabAlignment: pestanas.length > 3
-                  ? TabAlignment.start
-                  : TabAlignment.fill,
-              indicatorColor: AppColors.primaryLight,
-              indicatorWeight: 3,
-              labelColor: Colors.white,
-              unselectedLabelColor: AppColors.grey,
-              labelStyle: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-              tabs: [
-                for (final p in pestanas)
-                  Tab(icon: Icon(p.icono, size: 20), text: p.etiqueta),
+/// Franja primaria con titulo del modulo y, si hay dos o mas pestanas, las
+/// pestanas como pastillas desplazables.
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.pestanas});
+
+  final List<_Pestana>? pestanas;
+
+  @override
+  Widget build(BuildContext context) {
+    final arriba = MediaQuery.paddingOf(context).top;
+    final conPestanas = pestanas != null && pestanas!.length >= 2;
+
+    return Container(
+      width: double.infinity,
+      color: AppColors.primary,
+      child: Stack(
+        children: [
+          const Positioned(top: -70, right: -70, child: _Anillo(size: 240)),
+          const Positioned(top: -20, right: -20, child: _Anillo(size: 140)),
+          Padding(
+            padding: EdgeInsets.fromLTRB(0, arriba + 20, 0, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PRODUCTOS Y ALMACENES',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2.0,
+                          color: AppColors.white.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Inventario',
+                        style: TextStyle(
+                          fontSize: 28,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.6,
+                          color: AppColors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (conPestanas) ...[
+                  const SizedBox(height: 18),
+                  _PestanasPastilla(pestanas: pestanas!),
+                ],
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pestanas como pastillas: la activa blanca con texto guinda, las demas con
+/// borde blanco translucido. Se desplazan si no caben (hasta cinco).
+class _PestanasPastilla extends StatelessWidget {
+  const _PestanasPastilla({required this.pestanas});
+
+  final List<_Pestana> pestanas;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 36,
+      child: TabBar(
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        labelColor: AppColors.primary,
+        unselectedLabelColor: AppColors.white.withValues(alpha: 0.9),
+        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        splashBorderRadius: BorderRadius.circular(10),
+        tabs: [
+          for (final p in pestanas)
+            Tab(
+              height: 36,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.white.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: Text(p.etiqueta),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opcion del menu "Registrar": recuadro con borde fino, titulo, detalle y
+/// flecha.
+class _OpcionAccion extends StatelessWidget {
+  const _OpcionAccion({required this.accion, required this.onTap});
+
+  final _Accion accion;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(12);
+
+    return Material(
+      color: AppColors.white,
+      borderRadius: radio,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radio,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 13, 10, 13),
+          decoration: BoxDecoration(
+            borderRadius: radio,
+            border: Border.all(color: AppColors.grey.withValues(alpha: 0.25)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      accion.titulo,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      accion.detalle,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: AppColors.grey,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Anillo blanco muy tenue para la cabecera (mismo detalle que el login).
+class _Anillo extends StatelessWidget {
+  const _Anillo({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.white.withValues(alpha: 0.10),
+            width: 1.5,
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _Pestana {
-  const _Pestana(this.etiqueta, this.icono, this.contenido);
+  const _Pestana(this.etiqueta, this.contenido);
 
   final String etiqueta;
-  final IconData icono;
   final Widget contenido;
 }
 
 class _Accion {
   const _Accion({
-    required this.icono,
     required this.titulo,
     required this.detalle,
     required this.alPulsar,
   });
 
-  final IconData icono;
   final String titulo;
   final String detalle;
   final Future<void> Function() alPulsar;

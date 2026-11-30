@@ -389,7 +389,10 @@ class StockTabState extends State<StockTab>
               foregroundColor: AppColors.black,
               selectedBackgroundColor: AppColors.primary,
               selectedForegroundColor: AppColors.white,
-              side: BorderSide(color: AppColors.grey.withValues(alpha: 0.7)),
+              side: BorderSide(color: AppColors.grey.withValues(alpha: 0.45)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
               // Parte del estilo del tema (no de uno vacio) para conservar la
               // tipografia de la app.
               textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -452,8 +455,10 @@ class StockTabState extends State<StockTab>
       causaDelError: causaDeError,
       mensajeVacio: _mensajeVacio,
       iconoVacio: Icons.inventory_outlined,
-      // El boton flotante "+" de la pantalla base taparia la ultima fila.
-      padding: const EdgeInsets.only(bottom: 88),
+      // Cada fila es una tarjeta con su margen: sin lineas entre ellas. El
+      // boton flotante de la pantalla base taparia la ultima fila.
+      separador: false,
+      padding: const EdgeInsets.only(top: 4, bottom: 88),
       itemBuilder: (contexto, fila) => _FilaStock(fila: fila),
     );
   }
@@ -489,10 +494,9 @@ class StockTabState extends State<StockTab>
       onRefresh: () => _cargarExistencias(conservar: true),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 88),
+        padding: const EdgeInsets.only(top: 4, bottom: 88),
         itemCount: grupos.length,
-        separatorBuilder: (_, _) =>
-            const Divider(height: 1, indent: 16, endIndent: 16),
+        separatorBuilder: (_, _) => const SizedBox.shrink(),
         itemBuilder: (contexto, indice) => _FilaConsolidada(
           key: ValueKey('consolidado-${grupos[indice].sku}'),
           grupo: grupos[indice],
@@ -531,49 +535,51 @@ class _FilaStock extends StatelessWidget {
   Widget build(BuildContext context) {
     final totales = sumarExistencias([fila]);
 
-    return Semantics(
-      label:
-          '${fila.producto}, SKU ${fila.sku}, almacén ${fila.almacen}. '
-          '${_lecturaCifras(totales)}',
-      child: ExcludeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      fila.producto,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.black,
+    return _TarjetaFila(
+      child: Semantics(
+        label:
+            '${fila.producto}, SKU ${fila.sku}, almacén ${fila.almacen}. '
+            '${_lecturaCifras(totales)}',
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fila.producto,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.black,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${fila.sku} · ${fila.almacen}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
+                      const SizedBox(height: 2),
+                      Text(
+                        '${fila.sku} · ${fila.almacen}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 176),
-                child: _CifrasStock(totales: totales),
-              ),
-            ],
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 176),
+                  child: _CifrasStock(totales: totales),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -647,69 +653,71 @@ class _FilaConsolidada extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ExpansionTile(
-      initiallyExpanded: expandida,
-      tilePadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-      childrenPadding: EdgeInsets.zero,
-      shape: const Border(),
-      collapsedShape: const Border(),
-      iconColor: AppColors.primary,
-      collapsedIconColor: AppColors.textSecondary,
-      title: Semantics(
-        label:
-            '${grupo.producto}, SKU ${grupo.sku}, '
-            '${_textoAlmacenes(grupo.almacenes.length)}. '
-            '${_lecturaCifras(grupo.totales)}',
-        child: ExcludeSemantics(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      grupo.producto,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.black,
+    return _TarjetaFila(
+      child: ExpansionTile(
+        initiallyExpanded: expandida,
+        tilePadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        childrenPadding: EdgeInsets.zero,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: AppColors.primary,
+        collapsedIconColor: AppColors.textSecondary,
+        title: Semantics(
+          label:
+              '${grupo.producto}, SKU ${grupo.sku}, '
+              '${_textoAlmacenes(grupo.almacenes.length)}. '
+              '${_lecturaCifras(grupo.totales)}',
+          child: ExcludeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        grupo.producto,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.black,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${grupo.sku} · ${_textoAlmacenes(grupo.almacenes.length)}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
+                      const SizedBox(height: 2),
+                      Text(
+                        '${grupo.sku} · ${_textoAlmacenes(grupo.almacenes.length)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 164),
-                child: _CifrasStock(totales: grupo.totales),
-              ),
-            ],
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 164),
+                  child: _CifrasStock(totales: grupo.totales),
+                ),
+              ],
+            ),
           ),
         ),
+        children: [
+          ColoredBox(
+            color: _fondoDesglose,
+            child: Column(
+              children: [
+                for (final fila in grupo.almacenes) _FilaDesglose(fila: fila),
+              ],
+            ),
+          ),
+        ],
       ),
-      children: [
-        ColoredBox(
-          color: _fondoDesglose,
-          child: Column(
-            children: [
-              for (final fila in grupo.almacenes) _FilaDesglose(fila: fila),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -829,7 +837,11 @@ class _TarjetaTotal extends StatelessWidget {
               style: const TextStyle(fontSize: 13, color: AppColors.black),
             ),
           ),
-          TextButton(onPressed: onReintentar, child: const Text('Reintentar')),
+          TextButton(
+            onPressed: onReintentar,
+            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            child: const Text('Reintentar'),
+          ),
         ],
       );
     }
@@ -838,13 +850,15 @@ class _TarjetaTotal extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Total del producto',
+          'TOTAL DEL PRODUCTO',
           style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: AppColors.black,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.4,
+            color: AppColors.textSecondary,
           ),
         ),
+        const SizedBox(height: 4),
         Text(
           alcance,
           maxLines: 2,
@@ -860,12 +874,11 @@ class _TarjetaTotal extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Material(
         color: AppColors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.grey.withValues(alpha: 0.4)),
-        ),
+        elevation: 2,
+        shadowColor: AppColors.black.withValues(alpha: 0.25),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
           child: t == null
               ? contenido
               : Semantics(
@@ -991,7 +1004,15 @@ class _EstadoConsulta extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icono, size: 48, color: AppColors.grey),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppColors.grey.withValues(alpha: 0.10),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icono, size: 28, color: AppColors.textSecondary),
+          ),
           const SizedBox(height: 16),
           Text(
             titulo,
@@ -1023,13 +1044,20 @@ class _EstadoConsulta extends StatelessWidget {
           ],
           if (onReintentar != null) ...[
             const SizedBox(height: 16),
-            OutlinedButton.icon(
+            OutlinedButton(
               onPressed: onReintentar,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Reintentar'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primary,
+                backgroundColor: AppColors.white,
+                minimumSize: const Size(0, 44),
+                side: BorderSide(
+                  color: AppColors.primary.withValues(alpha: 0.35),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
+              child: const Text('Reintentar'),
             ),
           ],
         ],
@@ -1065,6 +1093,56 @@ class _Desplazable extends StatelessWidget {
       color: AppColors.primary,
       onRefresh: onRefresh!,
       child: contenido,
+    );
+  }
+}
+
+/// Tarjeta blanca de cada fila, con el mismo estilo que el resto de la app.
+/// Con [franja] pinta una franja de color en el borde izquierdo (tipo o estado
+/// de la fila, siempre acompanado de texto).
+class _TarjetaFila extends StatelessWidget {
+  const _TarjetaFila({required this.child, this.franja});
+
+  final Widget child;
+  final Color? franja;
+
+  @override
+  Widget build(BuildContext context) {
+    final radio = BorderRadius.circular(16);
+    final color = franja;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      decoration: BoxDecoration(
+        borderRadius: radio,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.black.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: AppColors.white,
+        borderRadius: radio,
+        clipBehavior: Clip.antiAlias,
+        // Stack y no Row + IntrinsicHeight: algunas filas usan LayoutBuilder,
+        // que no admite medidas intrinsecas.
+        child: color == null
+            ? child
+            : Stack(
+                children: [
+                  child,
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 4,
+                    child: ColoredBox(color: color),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }
