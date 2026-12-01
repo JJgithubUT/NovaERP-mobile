@@ -32,6 +32,13 @@ compilación. No hay ningún `localhost` escrito en el código de producción.
 |---|---|
 | `API_BASE_URL` | Origen del backend. **Debe coincidir exactamente** con un host de `ALLOWED_HOSTS`, o Django responde 400 sin mirar la petición |
 | `TENANT_SLUG` | Slug de la empresa en `core.tenant`. La app se compila por cliente |
+| `ACTIVACION_URL_BASE` | Pantalla `/activar` del frontend web (`FRONTEND_URL` del backend + `/activar`). Sin ella, al dar de alta un usuario se comparte el token suelto en vez del enlace |
+
+**En Render** los valores son la URL del web service del backend
+(`https://novaerp-backend.onrender.com`, o la que Render asigne si el nombre
+ya está ocupado) y la del Static Site del frontend. No hace falta tocar CORS
+en el backend para la app (ver §3), pero el host sí debe estar en
+`ALLOWED_HOSTS` — el backend ya agrega `RENDER_EXTERNAL_HOSTNAME` solo.
 
 Copie la plantilla y rellénela:
 
